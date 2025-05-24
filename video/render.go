@@ -3,6 +3,7 @@ package video
 import (
 	"fmt"
 	"gobjection/animation"
+	"gobjection/manipulate"
 	"image"
 	"image/draw"
 	"image/gif"
@@ -74,7 +75,7 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 	}
 	ajBench, err := v.LoadImage(filepath.Join(v.CWD(), "assets", "fg", fmt.Sprintf("aj_bench_%s.png", side)))
 	if err != nil {
-		return fmt.Errorf("failed to load background image: %v", err)
+		return fmt.Errorf("failed to load bench image: %v", err)
 	}
 	gitToDraw, err := gif.DecodeAll(gifFile)
 	if err != nil {
@@ -89,15 +90,14 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 			break
 		}
 		wg.Add(1)
-		// TODO: Falta manejar el error de manera correcta, pero un frame malo no bloquea al resto de frames buenos.
 		go func(frameIndex int) {
 			base := image.NewRGBA(image.Rect(0, 0, 512, 384))
-			draw.Draw(base, base.Bounds(), v.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
-			draw.Draw(base, base.Bounds(), v.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
-			draw.Draw(base, base.Bounds(), v.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
 			err := v.SaveFrame(base, frameIndex)
 			if err != nil {
-				fmt.Printf("failed to save frame: %v\n", err)
+				panic(fmt.Sprintf("failed to save frame: %v", err))
 			}
 			wg.Done()
 		}(v.FrameIndex)
@@ -107,58 +107,6 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 	wg.Wait()
 	v.TotalTimeElapsed += timeElapsed
 	return nil
-}
-
-// ScaleToSize original.
-// func (v *Video) ScaleToSize(src image.Image, width, height int) *image.RGBA {
-// 	dst := image.NewRGBA(image.Rect(0, 0, width, height))
-// 	srcBounds := src.Bounds()
-// 	dx := srcBounds.Dx()
-// 	dy := srcBounds.Dy()
-// 	for y := range height {
-// 		for x := range width {
-// 			srcX := int(float64(x) * float64(dx) / float64(width))
-// 			srcY := int(float64(y) * float64(dy) / float64(height))
-// 			dst.Set(x, y, src.At(srcX, srcY))
-// 		}
-// 	}
-// 	return dst
-// }
-
-func (v *Video) ScaleToSize(src image.Image, width, height int) *image.RGBA {
-	dst := image.NewRGBA(image.Rect(0, 0, width, height))
-	srcBounds := src.Bounds()
-	dx := srcBounds.Dx()
-	dy := srcBounds.Dy()
-
-	numWorkers := min(height, 8)
-
-	var wg sync.WaitGroup
-	linesPerWorker := height / numWorkers
-
-	for i := range numWorkers {
-		wg.Add(1)
-		go func(workerID int) {
-			defer wg.Done()
-
-			startY := workerID * linesPerWorker
-			endY := startY + linesPerWorker
-			if workerID == numWorkers-1 {
-				endY = height
-			}
-
-			for y := startY; y < endY; y++ {
-				for x := range width {
-					srcX := int(float64(x) * float64(dx) / float64(width))
-					srcY := int(float64(y) * float64(dy) / float64(height))
-					dst.Set(x, y, src.At(srcX, srcY))
-				}
-			}
-		}(i)
-	}
-
-	wg.Wait()
-	return dst
 }
 
 func (v *Video) SaveFrame(img *image.RGBA, frameIndex int) error {

@@ -14,6 +14,7 @@ func main() {
 	for i := range 1 {
 		wg.Add(1)
 		dirPath := fmt.Sprintf("frames_%d", i)
+		os.RemoveAll(dirPath)
 		os.Mkdir(dirPath, 0755)
 		video := video.Video{
 			FPS:        18,
