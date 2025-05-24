@@ -20,6 +20,13 @@ func main() {
 			FPS:        18,
 			OutputFile: "output.mp4",
 			FramesDir:  dirPath,
+			Messages: []video.Message{
+				{
+					UserId:   "1",
+					Username: "User1",
+					Content:  "320x5502320x5502320x5502320x5502320x5502320x5502320x5502320x5502",
+				},
+			},
 		}
 		go func() {
 			defer wg.Done()

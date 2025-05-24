@@ -1,7 +1,9 @@
 package characters
 
+type Character int
+
 const (
-	Phoenix = iota + 1
+	Phoenix Character = iota + 1
 	Klavier
 	Edgeworth
 )

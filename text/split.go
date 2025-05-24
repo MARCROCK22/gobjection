@@ -1,6 +1,7 @@
 package text
 
 import (
+	"math"
 	"strings"
 
 	"golang.org/x/image/font"
@@ -32,4 +33,25 @@ func SplitText(face font.Face, message string, maxWidth float64) []string {
 	}
 
 	return lines
+}
+
+func Chunk[T any](array []T, size int) [][]T {
+	if size <= 0 {
+		return nil
+	}
+
+	length := len(array)
+	numChunks := int(math.Ceil(float64(length) / float64(size)))
+	result := make([][]T, numChunks)
+
+	index := 0
+	resIndex := 0
+	for index < length {
+		end := min(index+size, length)
+		result[resIndex] = array[index:end]
+		index += size
+		resIndex++
+	}
+
+	return result
 }

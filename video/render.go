@@ -3,21 +3,28 @@ package video
 import (
 	"fmt"
 	"gobjection/animation"
+	"gobjection/characters"
 	"gobjection/manipulate"
+	"gobjection/text"
 	"image"
 	"image/draw"
 	"image/gif"
 	"image/png"
+	"math"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"sync"
+
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/opentype"
 )
 
 type Video struct {
 	TotalTimeElapsed float64
 	FrameIndex       int
 	Audios           []AudioInput
-	AssignedUsers    []map[string]int
+	AssignedUsers    map[string]characters.Character
 	Messages         []Message
 	FPS              int
 	FramesDir        string
@@ -33,20 +40,20 @@ func (v *Video) CWD() string {
 }
 
 func (v *Video) Create() {
-	err := v.DrawAnimation(animation.KlavierGuitar)
-	if err != nil {
-		panic(err)
-	}
-	err = v.DrawAnimation(animation.GodotCatchSteaming)
-	if err != nil {
-		panic(err)
-	}
-	// for _, message := range v.Messages {
-	// 	err := v.DrawMessage(message)
-	// 	if err != nil {
-	// 		panic(err)
-	// 	}
+	// err := v.DrawAnimation(animation.KlavierGuitar)
+	// if err != nil {
+	// 	panic(err)
 	// }
+	// err = v.DrawAnimation(animation.GodotCatchSteaming)
+	// if err != nil {
+	// 	panic(err)
+	// }
+	for _, message := range v.Messages {
+		err := v.DrawMessage(message)
+		if err != nil {
+			panic(err)
+		}
+	}
 
 	// create video
 }
@@ -65,25 +72,52 @@ func (v *Video) LoadImage(imagePath string) (image.Image, error) {
 	return img, nil
 }
 
+func (v *Video) LoadGif(gifPath string) (*gif.GIF, error) {
+	gifFile, err := os.Open(gifPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to open gif: %v", err)
+	}
+	defer gifFile.Close()
+	gifImg, err := gif.DecodeAll(gifFile)
+	if err != nil {
+		return nil, fmt.Errorf("failed to decode gif: %v", err)
+	}
+	return gifImg, nil
+}
+
+func (v *Video) LoadBg(side string) image.Image {
+	bg, err := v.LoadImage(filepath.Join(v.CWD(), "assets", "bg", fmt.Sprintf("bg_%s.png", side)))
+	if err != nil {
+		panic(fmt.Sprintf("failed to load background image: %v", err))
+	}
+	return bg
+}
+
+func (v *Video) LoadAjBench(side string) image.Image {
+	ajBench, err := v.LoadImage(filepath.Join(v.CWD(), "assets", "fg", fmt.Sprintf("aj_bench_%s.png", side)))
+	if err != nil {
+		panic(fmt.Sprintf("failed to load bench image: %v", err))
+	}
+	return ajBench
+}
+
+func (v *Video) LoadMainBox() image.Image {
+	mainBox, err := v.LoadImage(filepath.Join(v.CWD(), "assets", "textbox", "mainbox.png"))
+	if err != nil {
+		panic(fmt.Sprintf("failed to load main box image: %v", err))
+	}
+	return mainBox
+}
+
 func (v *Video) DrawGif(gifPath string, side string) error {
 	if side != "left" && side != "right" {
 		return fmt.Errorf("side must be either 'left' or 'right'")
 	}
-	gifFile, err := os.Open(gifPath)
+	bg := v.LoadBg(side)
+	ajBench := v.LoadAjBench(side)
+	gitToDraw, err := v.LoadGif(gifPath)
 	if err != nil {
-		return fmt.Errorf("failed to open gif file: %v", err)
-	}
-	bg, err := v.LoadImage(filepath.Join(v.CWD(), "assets", "bg", fmt.Sprintf("bg_%s.png", side)))
-	if err != nil {
-		return fmt.Errorf("failed to load background image: %v", err)
-	}
-	ajBench, err := v.LoadImage(filepath.Join(v.CWD(), "assets", "fg", fmt.Sprintf("aj_bench_%s.png", side)))
-	if err != nil {
-		return fmt.Errorf("failed to load bench image: %v", err)
-	}
-	gitToDraw, err := gif.DecodeAll(gifFile)
-	if err != nil {
-		return fmt.Errorf("failed to decode gif: %v", err)
+		return fmt.Errorf("failed to load gif: %v", err)
 	}
 
 	var timeElapsed float64 = 0
@@ -180,6 +214,172 @@ func (v *Video) DrawAnimation(name animation.Animation) error {
 	return nil
 }
 
+func (v *Video) AssignedCharacter(userId string) characters.Character {
+	if v.AssignedUsers == nil {
+		v.AssignedUsers = make(map[string]characters.Character)
+	}
+	chars := []characters.Character{
+		characters.Edgeworth,
+		characters.Klavier,
+		characters.Phoenix,
+	}
+	if c, ok := v.AssignedUsers[userId]; ok {
+		return c
+	}
+
+	random := chars[rand.Intn(len(chars))]
+
+	for {
+		isUnique := true
+		for _, v := range v.AssignedUsers {
+			if v == random {
+				isUnique = false
+				random = chars[rand.Intn(len(chars))]
+				break
+			}
+		}
+		if isUnique {
+			break
+		}
+	}
+	v.AssignedUsers[userId] = random
+	return random
+}
+
+func (v *Video) FontFace() font.Face {
+	igiariCyrillicFontPath := filepath.Join(v.CWD(), "assets", "textbox", "font", "igiari-cyrillic", "igiari-cyrillic.ttf")
+	fontBytes, err := os.ReadFile(igiariCyrillicFontPath)
+	if err != nil {
+		panic(fmt.Errorf("failed to read font file: %v", err))
+	}
+
+	f, err := opentype.Parse(fontBytes)
+	if err != nil {
+		panic(fmt.Errorf("failed to parse font: %v", err))
+	}
+
+	face, err := opentype.NewFace(f, &opentype.FaceOptions{
+		Size:    30,
+		DPI:     72,
+		Hinting: font.HintingFull,
+	})
+	if err != nil {
+		panic(fmt.Errorf("failed to create font face: %v", err))
+	}
+	return face
+}
+
+func (v *Video) DrawSpeak(message Message) error {
+	face := v.FontFace()
+	splitted := text.SplitText(face, message.Content, 480)
+	chunks := text.Chunk(splitted, 3)
+	for _, chunk := range chunks {
+		err := v.DrawSpeakChunk(message, "neutral", chunk)
+		if err != nil {
+			return fmt.Errorf("failed to draw speak chunk: %v", err)
+		}
+	}
+	return nil
+}
+
+func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) error {
+	char := v.AssignedCharacter(message.UserId)
+	var side string
+	var gender string
+
+	switch char {
+	case characters.Edgeworth, characters.Klavier:
+		side = "right"
+		gender = "male"
+	case characters.Phoenix:
+		side = "left"
+		gender = "male"
+	}
+
+	var characterFramesTalking *gif.GIF
+	var characterFramesIdle *gif.GIF
+	var err error
+
+	switch char {
+	case characters.Edgeworth:
+		switch emotion {
+		case "neutral":
+			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-talk.gif"))
+			if err != nil {
+				return fmt.Errorf("failed to load klavier talking gif: %v", err)
+			}
+			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-idle.gif"))
+			if err != nil {
+				return fmt.Errorf("failed to load klavier idle gif: %v", err)
+			}
+		}
+	case characters.Klavier:
+		switch emotion {
+		case "neutral":
+			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-talk.gif"))
+			if err != nil {
+				return fmt.Errorf("failed to load klavier talking gif: %v", err)
+			}
+			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-idle.gif"))
+			if err != nil {
+				return fmt.Errorf("failed to load klavier idle gif: %v", err)
+			}
+		}
+	case characters.Phoenix:
+		switch emotion {
+		case "neutral":
+			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-talk.gif"))
+			if err != nil {
+				return fmt.Errorf("failed to load klavier talking gif: %v", err)
+			}
+			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-idle.gif"))
+			if err != nil {
+				return fmt.Errorf("failed to load klavier idle gif: %v", err)
+			}
+		}
+	}
+	fmt.Printf("characterFramesIdle: %v\n", characterFramesIdle)
+	fmt.Printf("gender: %v\n", gender)
+	// mainBox := v.LoadMainBox()
+	bg := v.LoadBg(side)
+	ajBench := v.LoadAjBench(side)
+
+	startedAt := 0
+	milisecondsPerChar := 50
+	// yIdx := 0
+
+	// allChars := strings.Join(chunk, " ")
+
+	for _, line := range chunk {
+		for {
+			diff := v.TotalTimeElapsed - float64(startedAt)
+			charsLength := math.Floor(diff / float64(milisecondsPerChar))
+			if charsLength > float64(len(line)) {
+				break
+			}
+			frame, ok := v.GetFrameFromElapsedTime(characterFramesTalking, v.TotalTimeElapsed, true)
+			if !ok {
+				panic("never should be here")
+			}
+			base := image.NewRGBA(image.Rect(0, 0, 512, 384))
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
+			v.SaveFrame(base, v.FrameIndex)
+			v.FrameIndex += 1
+			v.TotalTimeElapsed += 1000 / float64(v.FPS)
+			// draw text
+		}
+		startedAt = int(v.TotalTimeElapsed)
+	}
+
+	return nil
+}
+
 func (v *Video) DrawMessage(message Message) error {
+	err := v.DrawSpeak(message)
+	if err != nil {
+		return err
+	}
 	return nil
 }
