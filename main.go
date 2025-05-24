@@ -2,7 +2,7 @@ package main
 
 import (
 	"fmt"
-	"objection_engine/video"
+	"gobjection/video"
 	"os"
 	"sync"
 	"time"

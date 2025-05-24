@@ -2,11 +2,11 @@ package video
 
 import (
 	"fmt"
+	"gobjection/animation"
 	"image"
 	"image/draw"
 	"image/gif"
 	"image/png"
-	"objection_engine/animation"
 	"os"
 	"path/filepath"
 	"sync"
