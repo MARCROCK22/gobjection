@@ -285,33 +285,33 @@ func (v *Video) DrawSpeak(message Message) error {
 func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) error {
 	char := v.AssignedCharacter(message.UserId)
 	var side string
-	var gender string
+	// var gender string
 
 	switch char {
 	case characters.Edgeworth, characters.Klavier:
 		side = "right"
-		gender = "male"
+		// gender = "male"
 	case characters.Phoenix:
 		side = "left"
-		gender = "male"
+		// gender = "male"
 	}
 
 	var characterFramesTalking *gif.GIF
-	var characterFramesIdle *gif.GIF
+	// var characterFramesIdle *gif.GIF
 	var err error
 
 	switch char {
 	case characters.Edgeworth:
 		switch emotion {
 		case "neutral":
-			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-talk.gif"))
+			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "edgeworth", "edgeworth-normal-talk.gif"))
 			if err != nil {
-				return fmt.Errorf("failed to load klavier talking gif: %v", err)
+				return fmt.Errorf("failed to load edgeworth talking gif: %v", err)
 			}
-			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-idle.gif"))
-			if err != nil {
-				return fmt.Errorf("failed to load klavier idle gif: %v", err)
-			}
+			// characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "edgeworth", "edgeworth-normal-idle.gif"))
+			// if err != nil {
+			// 	return fmt.Errorf("failed to load edgeworth idle gif: %v", err)
+			// }
 		}
 	case characters.Klavier:
 		switch emotion {
@@ -320,26 +320,24 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 			if err != nil {
 				return fmt.Errorf("failed to load klavier talking gif: %v", err)
 			}
-			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-idle.gif"))
-			if err != nil {
-				return fmt.Errorf("failed to load klavier idle gif: %v", err)
-			}
+			// characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-idle.gif"))
+			// if err != nil {
+			// 	return fmt.Errorf("failed to load klavier idle gif: %v", err)
+			// }
 		}
 	case characters.Phoenix:
 		switch emotion {
 		case "neutral":
-			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-talk.gif"))
+			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "phoenix", "phoenix-normal-talk.gif"))
 			if err != nil {
-				return fmt.Errorf("failed to load klavier talking gif: %v", err)
+				return fmt.Errorf("failed to load phoenix talking gif: %v", err)
 			}
-			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-idle.gif"))
-			if err != nil {
-				return fmt.Errorf("failed to load klavier idle gif: %v", err)
-			}
+			// characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "phoenix", "phoenix-normal-idle.gif"))
+			// if err != nil {
+			// 	return fmt.Errorf("failed to load phoenix idle gif: %v", err)
+			// }
 		}
 	}
-	fmt.Printf("characterFramesIdle: %v\n", characterFramesIdle)
-	fmt.Printf("gender: %v\n", gender)
 	// mainBox := v.LoadMainBox()
 	bg := v.LoadBg(side)
 	ajBench := v.LoadAjBench(side)
@@ -350,6 +348,7 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 
 	// allChars := strings.Join(chunk, " ")
 
+	var wg sync.WaitGroup
 	for _, line := range chunk {
 		for {
 			diff := v.TotalTimeElapsed - float64(startedAt)
@@ -357,22 +356,26 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 			if charsLength > float64(len(line)) {
 				break
 			}
-			frame, ok := v.GetFrameFromElapsedTime(characterFramesTalking, v.TotalTimeElapsed, true)
-			if !ok {
-				panic("never should be here")
-			}
-			base := image.NewRGBA(image.Rect(0, 0, 512, 384))
-			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
-			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
-			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
-			v.SaveFrame(base, v.FrameIndex)
+			wg.Add(1)
+			go func(frameIndex int, timeElapsed float64) {
+				defer wg.Done()
+				frame, ok := v.GetFrameFromElapsedTime(characterFramesTalking, timeElapsed, true)
+				if !ok {
+					panic("never should be here")
+				}
+				base := image.NewRGBA(image.Rect(0, 0, 512, 384))
+				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
+				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
+				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
+				v.SaveFrame(base, frameIndex)
+			}(v.FrameIndex, v.TotalTimeElapsed)
 			v.FrameIndex += 1
 			v.TotalTimeElapsed += 1000 / float64(v.FPS)
 			// draw text
 		}
 		startedAt = int(v.TotalTimeElapsed)
 	}
-
+	wg.Wait()
 	return nil
 }
 
