@@ -304,11 +304,11 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 	case characters.Edgeworth:
 		switch emotion {
 		case "neutral":
-			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-talk.gif"))
+			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-talk.gif"))
 			if err != nil {
 				return fmt.Errorf("failed to load klavier talking gif: %v", err)
 			}
-			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-idle.gif"))
+			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-idle.gif"))
 			if err != nil {
 				return fmt.Errorf("failed to load klavier idle gif: %v", err)
 			}
@@ -316,11 +316,11 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 	case characters.Klavier:
 		switch emotion {
 		case "neutral":
-			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-talk.gif"))
+			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-talk.gif"))
 			if err != nil {
 				return fmt.Errorf("failed to load klavier talking gif: %v", err)
 			}
-			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-idle.gif"))
+			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-idle.gif"))
 			if err != nil {
 				return fmt.Errorf("failed to load klavier idle gif: %v", err)
 			}
@@ -328,11 +328,11 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 	case characters.Phoenix:
 		switch emotion {
 		case "neutral":
-			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-talk.gif"))
+			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-talk.gif"))
 			if err != nil {
 				return fmt.Errorf("failed to load klavier talking gif: %v", err)
 			}
-			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-idle.gif"))
+			characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets_new", "characters", "klavier", "klavier-normal-idle.gif"))
 			if err != nil {
 				return fmt.Errorf("failed to load klavier idle gif: %v", err)
 			}
