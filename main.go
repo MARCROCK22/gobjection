@@ -9,8 +9,7 @@ import (
 )
 
 func main() {
-	var wgDirs sync.WaitGroup
-	var wgIterations sync.WaitGroup
+	var wg sync.WaitGroup
 	err := os.Mkdir("frames", 0755)
 	if err != nil {
 		if os.IsExist(err) {
@@ -21,11 +20,10 @@ func main() {
 	}
 
 	iterations := 1
-
 	for i := range iterations {
-		wgDirs.Add(1)
+		wg.Add(1)
 		go func(i int) {
-			defer wgDirs.Done()
+			defer wg.Done()
 			dirPath := fmt.Sprintf("frames/%d", i)
 			os.RemoveAll(dirPath)
 			err = os.Mkdir(dirPath, 0755)
@@ -38,41 +36,40 @@ func main() {
 			}
 		}(i)
 	}
-
-	wgDirs.Wait()
+	wg.Wait()
 
 	start := time.Now()
 	for i := range iterations {
-		wgIterations.Add(1)
-		dirPath := fmt.Sprintf("frames/%d", i)
-		video := video.Video{
-			FPS:        18,
-			OutputFile: "output.mp4",
-			FramesDir:  dirPath,
-			Messages: []video.Message{
-				{
-					UserId:   "1",
-					Username: "User1",
-					Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			dirPath := fmt.Sprintf("frames/%d", i)
+			video := video.Video{
+				FPS:        18,
+				OutputFile: "output.mp4",
+				FramesDir:  dirPath,
+				Messages: []video.Message{
+					{
+						UserId:   "1",
+						Username: "User1",
+						Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					},
+					{
+						UserId:   "2",
+						Username: "User2",
+						Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+					},
+					{
+						UserId:   "3",
+						Username: "User3",
+						Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+					},
 				},
-				{
-					UserId:   "2",
-					Username: "User2",
-					Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxx",
-				},
-				{
-					UserId:   "3",
-					Username: "User3",
-					Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-				},
-			},
-		}
-		go func() {
-			defer wgIterations.Done()
+			}
 			video.Create()
-		}()
+		}(i)
 	}
-	wgIterations.Wait()
+	wg.Wait()
 	elapsed := time.Since(start)
 	fmt.Printf("Video created in %s\n", elapsed)
 }
