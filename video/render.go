@@ -37,6 +37,10 @@ func (v *Video) Create() {
 	if err != nil {
 		panic(err)
 	}
+	err = v.DrawAnimation(animation.GodotCatchSteaming)
+	if err != nil {
+		panic(err)
+	}
 	// for _, message := range v.Messages {
 	// 	err := v.DrawMessage(message)
 	// 	if err != nil {
@@ -160,7 +164,17 @@ func (v *Video) GetFrameFromElapsedTime(gifToDraw *gif.GIF, timeElapsed float64,
 func (v *Video) DrawAnimation(name animation.Animation) error {
 	switch name {
 	case animation.KlavierGuitar:
+		v.Audios = append(v.Audios, AudioInput{
+			At:   v.TotalTimeElapsed,
+			Path: filepath.Join(v.CWD(), "assets", "sound", "sfx-guitar.mp3"),
+		})
 		return v.DrawGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-guitars.gif"), "right")
+	case animation.GodotCatchSteaming:
+		v.Audios = append(v.Audios, AudioInput{
+			At:   v.TotalTimeElapsed,
+			Path: filepath.Join(v.CWD(), "assets", "sound", "sfx-slidin-cofe.mp3"),
+		})
+		return v.DrawGif(filepath.Join(v.CWD(), "assets", "characters", "_godot", "godot-catch steaming.gif"), "right")
 	}
 
 	return nil
