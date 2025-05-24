@@ -15,12 +15,12 @@ import (
 type Video struct {
 	TotalTimeElapsed float64
 	//FrameIndex       int
-	Audios           []AudioInput
-	AssignedUsers    []map[string]int
-	Messages         []Message
-	FPS              int
-	FramesDir        string
-	OutputFile       string
+	Audios        []AudioInput
+	AssignedUsers []map[string]int
+	Messages      []Message
+	FPS           int
+	FramesDir     string
+	OutputFile    string
 }
 
 func (v *Video) CWD() string {
@@ -117,7 +117,7 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 // 	dx := srcBounds.Dx()
 // 	dy := srcBounds.Dy()
 // 	for y := range height {
-// 		for x := range width {		
+// 		for x := range width {
 // 			srcX := int(float64(x) * float64(dx) / float64(width))
 // 			srcY := int(float64(y) * float64(dy) / float64(height))
 // 			dst.Set(x, y, src.At(srcX, srcY))
