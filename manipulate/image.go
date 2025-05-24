@@ -2,6 +2,7 @@ package manipulate
 
 import (
 	"image"
+	"runtime"
 	"sync"
 )
 
@@ -11,7 +12,7 @@ func ScaleToSize(src image.Image, width, height int) *image.RGBA {
 	dx := srcBounds.Dx()
 	dy := srcBounds.Dy()
 
-	numWorkers := min(height, 8)
+	numWorkers := min(height, runtime.NumCPU())
 
 	var wg sync.WaitGroup
 	linesPerWorker := height / numWorkers
