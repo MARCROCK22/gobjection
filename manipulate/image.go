@@ -13,8 +13,8 @@ func ScaleToSize(src image.Image, width, height int) *image.RGBA {
 	dy := srcBounds.Dy()
 
 	numWorkers := min(height, runtime.NumCPU())
-	var wg sync.WaitGroup
 	linesPerWorker := height / numWorkers
+	var wg sync.WaitGroup
 
 	for i := range numWorkers {
 		wg.Add(1)

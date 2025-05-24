@@ -7,6 +7,7 @@ import (
 	"gobjection/manipulate"
 	"gobjection/text"
 	"image"
+	"image/color"
 	"image/draw"
 	"image/gif"
 	"image/png"
@@ -18,6 +19,7 @@ import (
 
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
+	"golang.org/x/image/math/fixed"
 )
 
 type Video struct {
@@ -343,9 +345,9 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 	ajBench := v.LoadAjBench(side)
 	mainBox := v.LoadMainBox()
 
-	startedAt := 0
+	startedAt := v.TotalTimeElapsed
 	milisecondsPerChar := 50
-	// yIdx := 0
+	yIdx := 0
 
 	// allChars := strings.Join(chunk, " ")
 
@@ -358,7 +360,7 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 				break
 			}
 			wg.Add(1)
-			go func(frameIndex int, timeElapsed float64) {
+			go func(frameIndex int, yIndex int, timeElapsed float64) {
 				defer wg.Done()
 				frame, ok := v.GetFrameFromElapsedTime(characterFramesTalking, timeElapsed, true)
 				if !ok {
@@ -371,15 +373,44 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(mainBox, base.Bounds().Dx(), mainBox.Bounds().Dy()+30), image.Point{
 					Y: -(base.Bounds().Dy() - mainBox.Bounds().Dy() - 30),
 				}, draw.Over)
-				// draw text
+
+				textHeight := v.FontFace().Metrics().Height.Floor()
+				y := yIndex*textHeight + 320
+				drawer := &font.Drawer{
+					Dst:  base,
+					Src:  image.NewUniform(color.White),
+					Face: v.FontFace(),
+					Dot: fixed.Point26_6{
+						X: fixed.I(18),
+						Y: fixed.I(y),
+					},
+				}
+				drawer.DrawString(line[0:int(charsLength)])
+
+				beforeLines := chunk[:yIndex]
+				for i, beforeLine := range beforeLines {
+					beforeTextHeight := v.FontFace().Metrics().Height.Floor()
+					beforeY := i*beforeTextHeight + 320
+					beforeDrawer := &font.Drawer{
+						Dst:  base,
+						Src:  image.NewUniform(color.White),
+						Face: v.FontFace(),
+						Dot: fixed.Point26_6{
+							X: fixed.I(18),
+							Y: fixed.I(beforeY),
+						},
+					}
+					beforeDrawer.DrawString(beforeLine)
+				}
 				v.SaveFrame(base, frameIndex)
-			}(v.FrameIndex, v.TotalTimeElapsed)
+			}(v.FrameIndex, yIdx, v.TotalTimeElapsed)
 			v.FrameIndex++
 			v.TotalTimeElapsed += 1000 / float64(v.FPS)
 		}
-		startedAt = int(v.TotalTimeElapsed)
+		wg.Wait()
+		startedAt = v.TotalTimeElapsed
+		yIdx++
 	}
-	wg.Wait()
 	return nil
 }
 
