@@ -24,7 +24,6 @@ func main() {
 			defer wg.Done()
 			video.Create()
 		}()
-		// fmt.Println(video)
 	}
 	wg.Wait()
 	elapsed := time.Since(start)

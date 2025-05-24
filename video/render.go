@@ -14,13 +14,13 @@ import (
 
 type Video struct {
 	TotalTimeElapsed float64
-	//FrameIndex       int
-	Audios        []AudioInput
-	AssignedUsers []map[string]int
-	Messages      []Message
-	FPS           int
-	FramesDir     string
-	OutputFile    string
+	FrameIndex       int
+	Audios           []AudioInput
+	AssignedUsers    []map[string]int
+	Messages         []Message
+	FPS              int
+	FramesDir        string
+	OutputFile       string
 }
 
 func (v *Video) CWD() string {
@@ -83,26 +83,25 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 
 	var timeElapsed float64 = 0
 	var wg sync.WaitGroup
-	frameIndex := 0
 	for {
 		frame, ok := v.GetFrameFromElapsedTime(gitToDraw, timeElapsed, false)
 		if !ok {
 			break
 		}
-		base := image.NewRGBA(image.Rect(0, 0, 512, 384))
-		draw.Draw(base, base.Bounds(), v.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
-		draw.Draw(base, base.Bounds(), v.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
-		draw.Draw(base, base.Bounds(), v.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
 		wg.Add(1)
 		// TODO: Falta manejar el error de manera correcta, pero un frame malo no bloquea al resto de frames buenos.
 		go func(frameIndex int) {
+			base := image.NewRGBA(image.Rect(0, 0, 512, 384))
+			draw.Draw(base, base.Bounds(), v.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
+			draw.Draw(base, base.Bounds(), v.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
+			draw.Draw(base, base.Bounds(), v.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
 			err := v.SaveFrame(base, frameIndex)
 			if err != nil {
 				fmt.Printf("failed to save frame: %v\n", err)
 			}
 			wg.Done()
-		}(frameIndex)
-		frameIndex += 1
+		}(v.FrameIndex)
+		v.FrameIndex += 1
 		timeElapsed += 1000 / float64(v.FPS)
 	}
 	wg.Wait()
@@ -132,15 +131,12 @@ func (v *Video) ScaleToSize(src image.Image, width, height int) *image.RGBA {
 	dx := srcBounds.Dx()
 	dy := srcBounds.Dy()
 
-	numWorkers := 8
-	if height < numWorkers {
-		numWorkers = height
-	}
+	numWorkers := min(height, 8)
 
 	var wg sync.WaitGroup
 	linesPerWorker := height / numWorkers
 
-	for i := 0; i < numWorkers; i++ {
+	for i := range numWorkers {
 		wg.Add(1)
 		go func(workerID int) {
 			defer wg.Done()
@@ -152,7 +148,7 @@ func (v *Video) ScaleToSize(src image.Image, width, height int) *image.RGBA {
 			}
 
 			for y := startY; y < endY; y++ {
-				for x := 0; x < width; x++ {
+				for x := range width {
 					srcX := int(float64(x) * float64(dx) / float64(width))
 					srcY := int(float64(y) * float64(dy) / float64(height))
 					dst.Set(x, y, src.At(srcX, srcY))
