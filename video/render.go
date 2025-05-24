@@ -139,7 +139,7 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 			}
 			wg.Done()
 		}(v.FrameIndex)
-		v.FrameIndex += 1
+		v.FrameIndex++
 		timeElapsed += 1000 / float64(v.FPS)
 	}
 	wg.Wait()
@@ -341,6 +341,7 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 	// mainBox := v.LoadMainBox()
 	bg := v.LoadBg(side)
 	ajBench := v.LoadAjBench(side)
+	mainBox := v.LoadMainBox()
 
 	startedAt := 0
 	milisecondsPerChar := 50
@@ -367,11 +368,14 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
 				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
 				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
+				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(mainBox, base.Bounds().Dx(), mainBox.Bounds().Dy()+30), image.Point{
+					Y: -(base.Bounds().Dy() - mainBox.Bounds().Dy() - 30),
+				}, draw.Over)
+				// draw text
 				v.SaveFrame(base, frameIndex)
 			}(v.FrameIndex, v.TotalTimeElapsed)
-			v.FrameIndex += 1
+			v.FrameIndex++
 			v.TotalTimeElapsed += 1000 / float64(v.FPS)
-			// draw text
 		}
 		startedAt = int(v.TotalTimeElapsed)
 	}
