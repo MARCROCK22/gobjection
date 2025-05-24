@@ -10,12 +10,27 @@ import (
 
 func main() {
 	var wg sync.WaitGroup
+	err := os.Mkdir("frames", 0755)
+	if err != nil {
+		if os.IsExist(err) {
+		} else {
+			fmt.Println("Error creating directory:", err)
+			return
+		}
+	}
 	start := time.Now()
 	for i := range 1 {
 		wg.Add(1)
-		dirPath := fmt.Sprintf("frames_%d", i)
+		dirPath := fmt.Sprintf("frames/%d", i)
 		os.RemoveAll(dirPath)
-		os.Mkdir(dirPath, 0755)
+		err = os.Mkdir(dirPath, 0755)
+		if err != nil {
+			if os.IsExist(err) {
+			} else {
+				fmt.Println("Error creating directory:", err)
+				return
+			}
+		}
 		video := video.Video{
 			FPS:        18,
 			OutputFile: "output.mp4",
