@@ -15,7 +15,6 @@ import (
 	"math/rand"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sync"
 
 	"golang.org/x/image/font"
@@ -112,19 +111,10 @@ func (v *Video) LoadMainBox() image.Image {
 	return mainBox
 }
 
-// New task to generate a frame.
-type FrameTask struct {
-	Frame       image.Image
-	Bg          image.Image
-	AjBench     image.Image
-	OutputIndex int
-}
-
 func (v *Video) DrawGif(gifPath string, side string) error {
 	if side != "left" && side != "right" {
 		return fmt.Errorf("side must be either 'left' or 'right'")
 	}
-
 	bg := v.LoadBg(side)
 	ajBench := v.LoadAjBench(side)
 	gifToDraw, err := v.LoadGif(gifPath)
@@ -132,78 +122,30 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 		return fmt.Errorf("failed to load gif: %v", err)
 	}
 
-	var mu sync.Mutex
-	var totalTimeElapsed float64 = 0
-	var currentOutputFrameIndex int = 0
-
-	estimatedTotalTasks := len(gifToDraw.Image) * 2 // aprox
-	if estimatedTotalTasks == 0 {
-		estimatedTotalTasks = 1
-	}
-	taskCh := make(chan FrameTask, estimatedTotalTasks)
-
-	errorCh := make(chan error, 1)
-	numWorkers := runtime.NumCPU()
+	var timeElapsed float64 = 0
 	var wg sync.WaitGroup
-
-	for i := range numWorkers {
-		wg.Add(1)
-		go func(workerID int) {
-			defer wg.Done()
-			for task := range taskCh {
-				base := image.NewRGBA(image.Rect(0, 0, 512, 384))
-				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(task.Bg, 512, 384), image.Point{}, draw.Src)
-				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(task.Frame, 512, 384), image.Point{}, draw.Over)
-				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(task.AjBench, 512, 384), image.Point{}, draw.Over)
-
-				err := v.SaveFrame(base, task.OutputIndex)
-				if err != nil {
-					select {
-					case errorCh <- fmt.Errorf("worker %d failed to save frame %d: %v", workerID, task.OutputIndex, err):
-					default:
-					}
-					return
-				}
-			}
-		}(i)
-	}
-
-	go func() {
-		defer close(taskCh)
-		for {
-			frame, ok := v.GetFrameFromElapsedTime(gifToDraw, totalTimeElapsed, false)
-			if !ok {
-				break
-			}
-
-			task := FrameTask{
-				Frame:       frame,
-				Bg:          bg,
-				AjBench:     ajBench,
-				OutputIndex: currentOutputFrameIndex,
-			}
-			taskCh <- task
-
-			mu.Lock()
-			v.FrameIndex = currentOutputFrameIndex
-			totalTimeElapsed += 1000 / float64(v.FPS)
-			currentOutputFrameIndex++
-			mu.Unlock()
+	for {
+		frame, ok := v.GetFrameFromElapsedTime(gifToDraw, timeElapsed, false)
+		if !ok {
+			break
 		}
-	}()
-	wg.Wait()
-
-	// Checking for errors in the pool
-	select {
-	case err := <-errorCh:
-		return err
-	default: // If there is no error, continue
+		wg.Add(1)
+		go func(frameIndex int) {
+			base := image.NewRGBA(image.Rect(0, 0, 512, 384))
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
+			err := v.SaveFrame(base, frameIndex)
+			if err != nil {
+				panic(fmt.Sprintf("failed to save frame: %v", err))
+			}
+			wg.Done()
+		}(v.FrameIndex)
+		v.FrameIndex++
+		timeElapsed += 1000 / float64(v.FPS)
 	}
-
-	mu.Lock()
-	v.TotalTimeElapsed += totalTimeElapsed
-	mu.Unlock()
-
+	wg.Wait()
+	v.TotalTimeElapsed += timeElapsed
 	return nil
 }
 
@@ -268,7 +210,7 @@ func (v *Video) DrawAnimation(name animation.Animation) error {
 			At:   v.TotalTimeElapsed,
 			Path: filepath.Join(v.CWD(), "assets", "sound", "sfx-slidin-cofe.mp3"),
 		})
-		return v.DrawGif(filepath.Join(v.CWD(), "assets", "characters", "_godot", "godot-catch steaming.gif"), "right")
+		return v.DrawGif(filepath.Join(v.CWD(), "tenor.gif"), "right")
 	}
 
 	return nil
