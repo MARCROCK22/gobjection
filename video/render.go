@@ -131,6 +131,7 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 		}
 		wg.Add(1)
 		go func(frameIndex int) {
+			defer wg.Done()
 			base := image.NewRGBA(image.Rect(0, 0, 512, 384))
 			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
 			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
@@ -139,7 +140,6 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 			if err != nil {
 				panic(fmt.Sprintf("failed to save frame: %v", err))
 			}
-			wg.Done()
 		}(v.FrameIndex)
 		v.FrameIndex++
 		timeElapsed += 1000 / float64(v.FPS)
