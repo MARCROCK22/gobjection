@@ -356,6 +356,12 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 	milisecondsPerChar := 50
 	yIdx := 0
 
+	// Preloads for a faster algorithm
+	baseRec := image.Rect(0, 0, 512, 384)
+	prescaledBg := manipulate.ScaleToSize(bg, baseRec.Dx(), baseRec.Dy())
+	prescaledBench := manipulate.ScaleToSize(ajBench, baseRec.Dx(), baseRec.Dy())
+	prescaledBox := manipulate.ScaleToSize(mainBox, baseRec.Bounds().Dx(), mainBox.Bounds().Dy()+30)
+
 	// allChars := strings.Join(chunk, " ")
 
 	var wg sync.WaitGroup
@@ -373,11 +379,11 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 				if !ok {
 					panic("never should be here")
 				}
-				base := image.NewRGBA(image.Rect(0, 0, 512, 384))
-				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
-				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
-				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
-				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(mainBox, base.Bounds().Dx(), mainBox.Bounds().Dy()+30), image.Point{
+				base := image.NewRGBA(baseRec)
+				draw.Draw(base, base.Bounds(), prescaledBg, image.Point{}, draw.Src)
+				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, baseRec.Dx(), baseRec.Dy()), image.Point{}, draw.Over)
+				draw.Draw(base, base.Bounds(), prescaledBench, image.Point{}, draw.Over)
+				draw.Draw(base, base.Bounds(), prescaledBox, image.Point{
 					Y: -(base.Bounds().Dy() - mainBox.Bounds().Dy() - 30),
 				}, draw.Over)
 
