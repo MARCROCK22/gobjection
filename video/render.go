@@ -31,6 +31,23 @@ type Video struct {
 	FPS              int
 	FramesDir        string
 	OutputFile       string
+	Images           struct {
+		bgLeft       image.Image
+		bgRight      image.Image
+		ajBenchLeft  image.Image
+		ajBenchRight image.Image
+		mainBox      image.Image
+	}
+}
+
+func NewVideo() *Video {
+	v := &Video{}
+	v.Images.bgLeft = v.LoadBg("left")
+	v.Images.bgRight = v.LoadBg("right")
+	v.Images.ajBenchLeft = v.LoadAjBench("left")
+	v.Images.ajBenchRight = v.LoadAjBench("right")
+	v.Images.mainBox = v.LoadMainBox()
+	return v
 }
 
 func (v *Video) CWD() string {
@@ -41,7 +58,7 @@ func (v *Video) CWD() string {
 	return cwd
 }
 
-func (v *Video) Create() {
+func (v *Video) Create() error {
 	// err := v.DrawAnimation(animation.KlavierGuitar)
 	// if err != nil {
 	// 	panic(err)
@@ -53,11 +70,11 @@ func (v *Video) Create() {
 	for _, message := range v.Messages {
 		err := v.DrawMessage(message)
 		if err != nil {
-			panic(err)
+			return err
 		}
 	}
 
-	// create video
+	return nil
 }
 
 func (v *Video) LoadImage(imagePath string) (image.Image, error) {
@@ -115,8 +132,18 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 	if side != "left" && side != "right" {
 		return fmt.Errorf("side must be either 'left' or 'right'")
 	}
-	bg := v.LoadBg(side)
-	ajBench := v.LoadAjBench(side)
+
+	var bg image.Image
+	var ajBench image.Image
+	switch side {
+	case "left":
+		bg = v.Images.bgLeft
+		ajBench = v.Images.ajBenchLeft
+	case "right":
+		bg = v.Images.bgRight
+		ajBench = v.Images.ajBenchRight
+	}
+
 	gifToDraw, err := v.LoadGif(gifPath)
 	if err != nil {
 		return fmt.Errorf("failed to load gif: %v", err)
@@ -255,7 +282,7 @@ func (v *Video) AssignedCharacter(userId string) characters.Character {
 	return random
 }
 
-func (v *Video) FontFace() font.Face {
+func (v *Video) FontFace(fontSize float64) font.Face {
 	igiariCyrillicFontPath := filepath.Join(v.CWD(), "assets", "textbox", "font", "igiari-cyrillic", "igiari-cyrillic.ttf")
 	fontBytes, err := os.ReadFile(igiariCyrillicFontPath)
 	if err != nil {
@@ -268,7 +295,7 @@ func (v *Video) FontFace() font.Face {
 	}
 
 	face, err := opentype.NewFace(f, &opentype.FaceOptions{
-		Size:    30,
+		Size:    fontSize,
 		DPI:     72,
 		Hinting: font.HintingFull,
 	})
@@ -279,7 +306,7 @@ func (v *Video) FontFace() font.Face {
 }
 
 func (v *Video) DrawSpeak(message Message) error {
-	face := v.FontFace()
+	face := v.FontFace(30)
 	splitted := text.SplitText(face, message.Content, 480)
 	chunks := text.Chunk(splitted, 3)
 	for _, chunk := range chunks {
@@ -293,15 +320,18 @@ func (v *Video) DrawSpeak(message Message) error {
 
 func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) error {
 	char := v.AssignedCharacter(message.UserId)
-	var side string
-	// var gender string
+	var bg image.Image
+	var ajBench image.Image
+	mainBox := v.Images.mainBox
 
 	switch char {
 	case characters.Edgeworth, characters.Klavier:
-		side = "right"
+		bg = v.Images.bgRight
+		ajBench = v.Images.ajBenchRight
 		// gender = "male"
 	case characters.Phoenix:
-		side = "left"
+		bg = v.Images.bgLeft
+		ajBench = v.Images.ajBenchLeft
 		// gender = "male"
 	}
 
@@ -348,9 +378,6 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 		}
 	}
 	// mainBox := v.LoadMainBox()
-	bg := v.LoadBg(side)
-	ajBench := v.LoadAjBench(side)
-	mainBox := v.LoadMainBox()
 
 	startedAt := v.TotalTimeElapsed
 	milisecondsPerChar := 50
@@ -387,12 +414,12 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 					Y: -(base.Bounds().Dy() - mainBox.Bounds().Dy() - 30),
 				}, draw.Over)
 
-				textHeight := v.FontFace().Metrics().Height.Floor()
+				textHeight := v.FontFace(30).Metrics().Height.Floor()
 				y := yIndex*textHeight + 320
 				drawer := &font.Drawer{
 					Dst:  base,
 					Src:  image.NewUniform(color.White),
-					Face: v.FontFace(),
+					Face: v.FontFace(30),
 					Dot: fixed.Point26_6{
 						X: fixed.I(18),
 						Y: fixed.I(y),
@@ -402,12 +429,12 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 
 				beforeLines := chunk[:yIndex]
 				for i, beforeLine := range beforeLines {
-					beforeTextHeight := v.FontFace().Metrics().Height.Floor()
+					beforeTextHeight := v.FontFace(30).Metrics().Height.Floor()
 					beforeY := i*beforeTextHeight + 320
 					beforeDrawer := &font.Drawer{
 						Dst:  base,
 						Src:  image.NewUniform(color.White),
-						Face: v.FontFace(),
+						Face: v.FontFace(30),
 						Dot: fixed.Point26_6{
 							X: fixed.I(18),
 							Y: fixed.I(beforeY),
@@ -428,9 +455,5 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 }
 
 func (v *Video) DrawMessage(message Message) error {
-	err := v.DrawSpeak(message)
-	if err != nil {
-		return err
-	}
-	return nil
+	return v.DrawSpeak(message)
 }

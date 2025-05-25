@@ -44,29 +44,32 @@ func main() {
 		go func(i int) {
 			defer wg.Done()
 			dirPath := fmt.Sprintf("frames/%d", i)
-			video := video.Video{
-				FPS:        18,
-				OutputFile: "output.mp4",
-				FramesDir:  dirPath,
-				Messages: []video.Message{
-					{
-						UserId:   "1",
-						Username: "User1",
-						Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-					},
-					{
-						UserId:   "2",
-						Username: "User2",
-						Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxx",
-					},
-					{
-						UserId:   "3",
-						Username: "User3",
-						Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-					},
+			v := video.NewVideo()
+			v.FPS = 18
+			v.OutputFile = "output.mp4"
+			v.FramesDir = dirPath
+			v.Messages = []video.Message{
+				{
+					UserId:   "1",
+					Username: "User1",
+					Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+				},
+				{
+					UserId:   "2",
+					Username: "User2",
+					Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxx",
+				},
+				{
+					UserId:   "3",
+					Username: "User3",
+					Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
 				},
 			}
-			video.Create()
+			err := v.Create()
+			if err != nil {
+				fmt.Println("Error creating video:", err)
+				return
+			}
 		}(i)
 	}
 	wg.Wait()
