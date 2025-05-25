@@ -122,8 +122,14 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 		return fmt.Errorf("failed to load gif: %v", err)
 	}
 
-	var timeElapsed float64 = 0
+	// Preloads for a faster algorithm
+	baseRec := image.Rect(0, 0, 512, 384)
+	prescaledBg := manipulate.ScaleToSize(bg, baseRec.Dx(), baseRec.Dy())
+	prescaledBench := manipulate.ScaleToSize(ajBench, baseRec.Dx(), baseRec.Dy())
+
 	var wg sync.WaitGroup
+	var timeElapsed float64 = 0
+
 	for {
 		frame, ok := v.GetFrameFromElapsedTime(gifToDraw, timeElapsed, false)
 		if !ok {
@@ -132,10 +138,11 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 		wg.Add(1)
 		go func(frameIndex int) {
 			defer wg.Done()
-			base := image.NewRGBA(image.Rect(0, 0, 512, 384))
-			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(bg, 512, 384), image.Point{}, draw.Src)
-			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, 512, 384), image.Point{}, draw.Over)
-			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(ajBench, 512, 384), image.Point{}, draw.Over)
+			base := image.NewRGBA(baseRec)
+			draw.Draw(base, base.Bounds(), prescaledBg, image.Point{}, draw.Src)
+			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, baseRec.Dx(), baseRec.Dy()), image.Point{}, draw.Over)
+			draw.Draw(base, base.Bounds(), prescaledBench, image.Point{}, draw.Over)
+
 			err := v.SaveFrame(base, frameIndex)
 			if err != nil {
 				panic(fmt.Sprintf("failed to save frame: %v", err))
@@ -149,7 +156,7 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 	return nil
 }
 
-func (v *Video) SaveFrame(img *image.RGBA, frameIndex int) error {
+func (v *Video) SaveFrame(img image.Image, frameIndex int) error {
 	framePath := filepath.Join(v.CWD(), v.FramesDir, fmt.Sprintf("frame-%d.png", frameIndex))
 	f, err := os.Create(framePath)
 	if err != nil {
