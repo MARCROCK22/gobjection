@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"gobjection/act"
 	"gobjection/video"
 	"os"
 	"sync"
@@ -48,22 +49,8 @@ func main() {
 			v.FPS = 18
 			v.OutputFile = "output.mp4"
 			v.FramesDir = dirPath
-			v.Messages = []video.Message{
-				{
-					UserId:   "1",
-					Username: "User1",
-					Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-				},
-				{
-					UserId:   "2",
-					Username: "User2",
-					Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxx",
-				},
-				{
-					UserId:   "3",
-					Username: "User3",
-					Content:  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-				},
+			v.Acts = []act.Act{
+				{},
 			}
 			err := v.Create()
 			if err != nil {

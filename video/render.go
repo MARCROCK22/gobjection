@@ -2,17 +2,15 @@ package video
 
 import (
 	"fmt"
+	"gobjection/act"
 	"gobjection/animation"
 	"gobjection/characters"
 	"gobjection/manipulate"
-	"gobjection/text"
 	"image"
 	"image/color"
 	"image/draw"
 	"image/gif"
 	"image/png"
-	"math"
-	"math/rand"
 	"os"
 	"path/filepath"
 	"sync"
@@ -23,21 +21,19 @@ import (
 )
 
 type Video struct {
-	TotalTimeElapsed float64
-	FrameIndex       int
-	Audios           []AudioInput
-	AssignedUsers    map[string]characters.Character
-	Messages         []Message
-	FPS              int
-	FramesDir        string
-	OutputFile       string
-	Images           struct {
+	Audios        []AudioInput
+	AssignedUsers map[string]characters.Character
+	FPS           float64
+	FramesDir     string
+	OutputFile    string
+	Images        struct {
 		bgLeft       image.Image
 		bgRight      image.Image
 		ajBenchLeft  image.Image
 		ajBenchRight image.Image
 		mainBox      image.Image
 	}
+	Acts []act.Act
 }
 
 func NewVideo() *Video {
@@ -67,15 +63,68 @@ func (v *Video) Create() error {
 	// if err != nil {
 	// 	panic(err)
 	// }
-	for _, message := range v.Messages {
-		err := v.DrawMessage(message)
-		if err != nil {
-			return err
-		}
-	}
+	// for _, message := range v.Messages {
+	// 	err := v.DrawMessage(message)
+	// 	if err != nil {
+	// 		return err
+	// 	}
+	// }
 
+	err := v.DrawAnimation(animation.KlavierGuitar)
+	if err != nil {
+		return fmt.Errorf("failed to draw animation: %v", err)
+	}
+	fmt.Printf("\"done\": %v\n", "done")
+
+	// var wg sync.WaitGroup
+
+	// for _, a := range v.Acts {
+	// 	wg.Add(1)
+	// 	defer wg.Done()
+
+	// 	switch a.Kind {
+	// 	case act.DialogKind:
+	// 		// v.DrawDialog(index, *a.Dialog)
+	// 	}
+	// }
+
+	// wg.Wait()
 	return nil
 }
+
+// func (v *Video) DrawDialog(index int, dialog act.Dialog) {
+// 	var bg image.Image
+// 	var ajBench image.Image
+// 	var frameIndex int
+// 	var timeElapsed float64
+// 	mainBox := v.Images.mainBox
+
+// 	switch dialog.ID {
+// 	case characters.Edgeworth, characters.Klavier:
+// 		bg = v.Images.bgRight
+// 		ajBench = v.Images.ajBenchRight
+// 		// gender = "male"
+// 	case characters.Phoenix:
+// 		bg = v.Images.bgLeft
+// 		ajBench = v.Images.ajBenchLeft
+// 		// gender = "male"
+// 	}
+
+// 	var fullText string
+// 	for _, content := range dialog.Content {
+// 		switch content.Type {
+// 		case "video":
+// 			switch content.Effect {
+// 			case "clear_textbox":
+// 				fullText = ""
+// 			}
+// 		case "message":
+// 			for {
+// 				timeElapsed += 1000 / v.FPS
+// 			}
+// 		}
+// 	}
+// }
 
 func (v *Video) LoadImage(imagePath string) (image.Image, error) {
 	imageFile, err := os.Open(imagePath)
@@ -133,6 +182,7 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 		return fmt.Errorf("side must be either 'left' or 'right'")
 	}
 
+	var actualFrameIndex int
 	var bg image.Image
 	var ajBench image.Image
 	switch side {
@@ -174,12 +224,11 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 			if err != nil {
 				panic(fmt.Sprintf("failed to save frame: %v", err))
 			}
-		}(v.FrameIndex)
-		v.FrameIndex++
+		}(actualFrameIndex)
+		actualFrameIndex++
 		timeElapsed += 1000 / float64(v.FPS)
 	}
 	wg.Wait()
-	v.TotalTimeElapsed += timeElapsed
 	return nil
 }
 
@@ -234,53 +283,53 @@ func (v *Video) GetFrameFromElapsedTime(gifToDraw *gif.GIF, timeElapsed float64,
 func (v *Video) DrawAnimation(name animation.Animation) error {
 	switch name {
 	case animation.KlavierGuitar:
-		v.Audios = append(v.Audios, AudioInput{
-			At:   v.TotalTimeElapsed,
-			Path: filepath.Join(v.CWD(), "assets", "sound", "sfx-guitar.mp3"),
-		})
+		// v.Audios = append(v.Audios, AudioInput{
+		// 	At:   v.TotalTimeElapsed,
+		// 	Path: filepath.Join(v.CWD(), "assets", "sound", "sfx-guitar.mp3"),
+		// })
 		return v.DrawGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-guitars.gif"), "right")
 	case animation.GodotCatchSteaming:
-		v.Audios = append(v.Audios, AudioInput{
-			At:   v.TotalTimeElapsed,
-			Path: filepath.Join(v.CWD(), "assets", "sound", "sfx-slidin-cofe.mp3"),
-		})
+		// v.Audios = append(v.Audios, AudioInput{
+		// 	At:   v.TotalTimeElapsed,
+		// 	Path: filepath.Join(v.CWD(), "assets", "sound", "sfx-slidin-cofe.mp3"),
+		// })
 		return v.DrawGif(filepath.Join(v.CWD(), "tenor.gif"), "right")
 	}
 
 	return nil
 }
 
-func (v *Video) AssignedCharacter(userId string) characters.Character {
-	if v.AssignedUsers == nil {
-		v.AssignedUsers = make(map[string]characters.Character)
-	}
-	chars := []characters.Character{
-		characters.Edgeworth,
-		characters.Klavier,
-		characters.Phoenix,
-	}
-	if c, ok := v.AssignedUsers[userId]; ok {
-		return c
-	}
+// func (v *Video) AssignedCharacter(userId string) characters.Character {
+// 	if v.AssignedUsers == nil {
+// 		v.AssignedUsers = make(map[string]characters.Character)
+// 	}
+// 	chars := []characters.Character{
+// 		characters.Edgeworth,
+// 		characters.Klavier,
+// 		characters.Phoenix,
+// 	}
+// 	if c, ok := v.AssignedUsers[userId]; ok {
+// 		return c
+// 	}
 
-	random := chars[rand.Intn(len(chars))]
+// 	random := chars[rand.Intn(len(chars))]
 
-	for {
-		isUnique := true
-		for _, v := range v.AssignedUsers {
-			if v == random {
-				isUnique = false
-				random = chars[rand.Intn(len(chars))]
-				break
-			}
-		}
-		if isUnique {
-			break
-		}
-	}
-	v.AssignedUsers[userId] = random
-	return random
-}
+// 	for {
+// 		isUnique := true
+// 		for _, v := range v.AssignedUsers {
+// 			if v == random {
+// 				isUnique = false
+// 				random = chars[rand.Intn(len(chars))]
+// 				break
+// 			}
+// 		}
+// 		if isUnique {
+// 			break
+// 		}
+// 	}
+// 	v.AssignedUsers[userId] = random
+// 	return random
+// }
 
 func (v *Video) FontFace(fontSize float64) font.Face {
 	igiariCyrillicFontPath := filepath.Join(v.CWD(), "assets", "textbox", "font", "igiari-cyrillic", "igiari-cyrillic.ttf")
@@ -305,82 +354,22 @@ func (v *Video) FontFace(fontSize float64) font.Face {
 	return face
 }
 
-func (v *Video) DrawSpeak(message Message) error {
-	face := v.FontFace(30)
-	splitted := text.SplitText(face, message.Content, 480)
-	chunks := text.Chunk(splitted, 3)
-	for _, chunk := range chunks {
-		err := v.DrawSpeakChunk(message, "neutral", chunk)
-		if err != nil {
-			return fmt.Errorf("failed to draw speak chunk: %v", err)
-		}
-	}
-	return nil
-}
-
-func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) error {
-	char := v.AssignedCharacter(message.UserId)
+func (v *Video) DrawSpeakChunk(frames *gif.GIF, frameIndex int, timeElapsed float64, side string, chunk []string) error {
 	var bg image.Image
 	var ajBench image.Image
 	mainBox := v.Images.mainBox
 
-	switch char {
-	case characters.Edgeworth, characters.Klavier:
+	switch side {
+	case "right":
 		bg = v.Images.bgRight
 		ajBench = v.Images.ajBenchRight
-		// gender = "male"
-	case characters.Phoenix:
+	case "left":
 		bg = v.Images.bgLeft
 		ajBench = v.Images.ajBenchLeft
-		// gender = "male"
+	default:
+		panic("TODO: side must be either 'left' or 'right'")
 	}
 
-	var characterFramesTalking *gif.GIF
-	// var characterFramesIdle *gif.GIF
-	var err error
-
-	switch char {
-	case characters.Edgeworth:
-		switch emotion {
-		case "neutral":
-			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "edgeworth", "edgeworth-normal-talk.gif"))
-			if err != nil {
-				return fmt.Errorf("failed to load edgeworth talking gif: %v", err)
-			}
-			// characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "edgeworth", "edgeworth-normal-idle.gif"))
-			// if err != nil {
-			// 	return fmt.Errorf("failed to load edgeworth idle gif: %v", err)
-			// }
-		}
-	case characters.Klavier:
-		switch emotion {
-		case "neutral":
-			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-talk.gif"))
-			if err != nil {
-				return fmt.Errorf("failed to load klavier talking gif: %v", err)
-			}
-			// characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "klavier", "klavier-normal-idle.gif"))
-			// if err != nil {
-			// 	return fmt.Errorf("failed to load klavier idle gif: %v", err)
-			// }
-		}
-	case characters.Phoenix:
-		switch emotion {
-		case "neutral":
-			characterFramesTalking, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "phoenix", "phoenix-normal-talk.gif"))
-			if err != nil {
-				return fmt.Errorf("failed to load phoenix talking gif: %v", err)
-			}
-			// characterFramesIdle, err = v.LoadGif(filepath.Join(v.CWD(), "assets", "characters", "phoenix", "phoenix-normal-idle.gif"))
-			// if err != nil {
-			// 	return fmt.Errorf("failed to load phoenix idle gif: %v", err)
-			// }
-		}
-	}
-	// mainBox := v.LoadMainBox()
-
-	startedAt := v.TotalTimeElapsed
-	milisecondsPerChar := 50
 	yIdx := 0
 
 	// Preloads for a faster algorithm
@@ -389,71 +378,37 @@ func (v *Video) DrawSpeakChunk(message Message, emotion string, chunk []string) 
 	prescaledBench := manipulate.ScaleToSize(ajBench, baseRec.Dx(), baseRec.Dy())
 	prescaledBox := manipulate.ScaleToSize(mainBox, baseRec.Bounds().Dx(), mainBox.Bounds().Dy()+30)
 
-	// allChars := strings.Join(chunk, " ")
+	frame, ok := v.GetFrameFromElapsedTime(frames, timeElapsed, chunk != nil)
+	if !ok {
+		panic("never should be here")
+	}
+	base := image.NewRGBA(baseRec)
+	draw.Draw(base, base.Bounds(), prescaledBg, image.Point{}, draw.Src)
+	draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, baseRec.Dx(), baseRec.Dy()), image.Point{}, draw.Over)
+	draw.Draw(base, base.Bounds(), prescaledBench, image.Point{}, draw.Over)
+	defer v.SaveFrame(base, frameIndex)
 
-	var wg sync.WaitGroup
+	if chunk == nil {
+		return nil
+	}
+	draw.Draw(base, base.Bounds(), prescaledBox, image.Point{
+		Y: -(base.Bounds().Dy() - mainBox.Bounds().Dy() - 30),
+	}, draw.Over)
+
+	textHeight := v.FontFace(30).Metrics().Height.Floor()
 	for _, line := range chunk {
-		for {
-			diff := v.TotalTimeElapsed - float64(startedAt)
-			charsLength := math.Floor(diff / float64(milisecondsPerChar))
-			if charsLength > float64(len(line)) {
-				break
-			}
-			wg.Add(1)
-			go func(frameIndex int, yIndex int, timeElapsed float64) {
-				defer wg.Done()
-				frame, ok := v.GetFrameFromElapsedTime(characterFramesTalking, timeElapsed, true)
-				if !ok {
-					panic("never should be here")
-				}
-				base := image.NewRGBA(baseRec)
-				draw.Draw(base, base.Bounds(), prescaledBg, image.Point{}, draw.Src)
-				draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, baseRec.Dx(), baseRec.Dy()), image.Point{}, draw.Over)
-				draw.Draw(base, base.Bounds(), prescaledBench, image.Point{}, draw.Over)
-				draw.Draw(base, base.Bounds(), prescaledBox, image.Point{
-					Y: -(base.Bounds().Dy() - mainBox.Bounds().Dy() - 30),
-				}, draw.Over)
-
-				textHeight := v.FontFace(30).Metrics().Height.Floor()
-				y := yIndex*textHeight + 320
-				drawer := &font.Drawer{
-					Dst:  base,
-					Src:  image.NewUniform(color.White),
-					Face: v.FontFace(30),
-					Dot: fixed.Point26_6{
-						X: fixed.I(18),
-						Y: fixed.I(y),
-					},
-				}
-				drawer.DrawString(line[0:int(charsLength)])
-
-				beforeLines := chunk[:yIndex]
-				for i, beforeLine := range beforeLines {
-					beforeTextHeight := v.FontFace(30).Metrics().Height.Floor()
-					beforeY := i*beforeTextHeight + 320
-					beforeDrawer := &font.Drawer{
-						Dst:  base,
-						Src:  image.NewUniform(color.White),
-						Face: v.FontFace(30),
-						Dot: fixed.Point26_6{
-							X: fixed.I(18),
-							Y: fixed.I(beforeY),
-						},
-					}
-					beforeDrawer.DrawString(beforeLine)
-				}
-				v.SaveFrame(base, frameIndex)
-			}(v.FrameIndex, yIdx, v.TotalTimeElapsed)
-			v.FrameIndex++
-			v.TotalTimeElapsed += 1000 / float64(v.FPS)
+		y := yIdx*textHeight + 320
+		drawer := &font.Drawer{
+			Dst:  base,
+			Src:  image.NewUniform(color.White),
+			Face: v.FontFace(30),
+			Dot: fixed.Point26_6{
+				X: fixed.I(18),
+				Y: fixed.I(y),
+			},
 		}
-		wg.Wait()
-		startedAt = v.TotalTimeElapsed
+		drawer.DrawString(line)
 		yIdx++
 	}
 	return nil
-}
-
-func (v *Video) DrawMessage(message Message) error {
-	return v.DrawSpeak(message)
 }
