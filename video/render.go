@@ -1,6 +1,7 @@
 package video
 
 import (
+	"errors"
 	"fmt"
 	"gobjection/act"
 	"gobjection/animation"
@@ -183,15 +184,14 @@ func (v *Video) DrawGif(gifPath string, side string) error {
 	}
 
 	var actualFrameIndex int
-	var bg image.Image
-	var ajBench image.Image
-	switch side {
-	case "left":
-		bg = v.Images.bgLeft
-		ajBench = v.Images.ajBenchLeft
-	case "right":
-		bg = v.Images.bgRight
-		ajBench = v.Images.ajBenchRight
+	
+	bg, err := v.getBackgroundBySide(side)
+	if err != nil {
+		return fmt.Errorf("drawing speak chunk error: %w", err)
+	}
+	ajBench, err := v.getAjBenchBySide(side)
+	if err != nil {
+		return fmt.Errorf("drawing speak chunk error: %w", err)
 	}
 
 	gifToDraw, err := v.LoadGif(gifPath)
@@ -355,20 +355,15 @@ func (v *Video) FontFace(fontSize float64) font.Face {
 }
 
 func (v *Video) DrawSpeakChunk(frames *gif.GIF, frameIndex int, timeElapsed float64, side string, chunk []string) error {
-	var bg image.Image
-	var ajBench image.Image
-	mainBox := v.Images.mainBox
-
-	switch side {
-	case "right":
-		bg = v.Images.bgRight
-		ajBench = v.Images.ajBenchRight
-	case "left":
-		bg = v.Images.bgLeft
-		ajBench = v.Images.ajBenchLeft
-	default:
-		panic("TODO: side must be either 'left' or 'right'")
+	bg, err := v.getBackgroundBySide(side)
+	if err != nil {
+		return fmt.Errorf("drawing speak chunk error: %w", err)
 	}
+	ajBench, err := v.getAjBenchBySide(side)
+	if err != nil {
+		return fmt.Errorf("drawing speak chunk error: %w", err)
+	}
+	mainBox := v.Images.mainBox
 
 	yIdx := 0
 
@@ -412,3 +407,26 @@ func (v *Video) DrawSpeakChunk(frames *gif.GIF, frameIndex int, timeElapsed floa
 	}
 	return nil
 }
+
+func (v *Video) getBackgroundBySide(side string) (image.Image, error) {
+	switch side {
+	case "left":
+		return v.Images.bgLeft, nil
+	case "right":
+		return v.Images.bgRight, nil
+	default:
+		return nil, errors.New("side must be left or right")
+	}
+}
+
+func (v *Video) getAjBenchBySide(side string) (image.Image, error) {
+	switch side {
+	case "left":
+		return v.Images.ajBenchLeft, nil
+	case "right":
+		return v.Images.ajBenchRight, nil
+	default:
+		return nil, errors.New("side must be left or right")
+	}
+}
+
