@@ -154,6 +154,21 @@ func (v *Video) getAjBenchBySide(side string) (image.Image, error) {
 	}
 }
 
+// loadImagesByCharacter loads the background and ajBench images based on the character.
+func (v *Video) loadImagesByCharacter(character characters.Character) (bg image.Image, ajBench image.Image, err error) {
+	switch character {
+	case characters.Edgeworth, characters.Klavier:
+		bg = v.Images.BgRight
+		ajBench = v.Images.AjBenchRight
+	case characters.Phoenix:
+		bg = v.Images.BgLeft
+		ajBench = v.Images.AjBenchLeft
+	default:
+		err = fmt.Errorf("unknown character: %d", character)
+	}
+	return
+}
+
 // func (v *Video) AssignedCharacter(userId string) characters.Character {
 // 	if v.AssignedUsers == nil {
 // 		v.AssignedUsers = make(map[string]characters.Character)

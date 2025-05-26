@@ -15,38 +15,34 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// func (v *Video) DrawDialog(index int, dialog act.Dialog) {
-// 	var bg image.Image
-// 	var ajBench image.Image
-// 	var frameIndex int
-// 	var timeElapsed float64
-// 	mainBox := v.Images.mainBox
-
-// 	switch dialog.ID {
-// 	case characters.Edgeworth, characters.Klavier:
-// 		bg = v.Images.bgRight
-// 		ajBench = v.Images.ajBenchRight
-// 		// gender = "male"
-// 	case characters.Phoenix:
-// 		bg = v.Images.bgLeft
-// 		ajBench = v.Images.ajBenchLeft
-// 		// gender = "male"
+// func (v *Video) DrawDialog(scene act.Act, index int) error {
+// 	if scene.Kind != act.DialogKind {
+// 		return fmt.Errorf("scene is not a dialog act: %v", scene.Kind)
+// 	}
+// 	if scene.Dialog == nil {
+// 		return fmt.Errorf("scene dialog is nil")
 // 	}
 
-// 	var fullText string
-// 	for _, content := range dialog.Content {
+// 	var frameIndex int
+// 	var timeElapsed float64 = 1000 / v.FPS
+
+// 	mainBox := v.Images.mainBox
+// 	bg, ajajBench, err := v.loadImagesByCharacter(scene.Dialog.ID)
+// 	if err != nil {
+// 		return fmt.Errorf("drawing dialog error: %w", err)
+// 	}
+
+// 	// Load the GIF frames
+
+// 	for _, content := range scene.Dialog.Content {
 // 		switch content.Type {
-// 		case "video":
-// 			switch content.Effect {
-// 			case "clear_textbox":
-// 				fullText = ""
-// 			}
-// 		case "message":
+// 		case act.MessageDialog:
 // 			for {
-// 				timeElapsed += 1000 / v.FPS
 // 			}
 // 		}
 // 	}
+
+// 	return nil
 // }
 
 func (v *Video) DrawGIF(path string, side string) error {
