@@ -32,8 +32,6 @@ import (
 // 		return fmt.Errorf("drawing dialog error: %w", err)
 // 	}
 
-// 	// Load the GIF frames
-
 // 	for _, content := range scene.Dialog.Content {
 // 		switch content.Type {
 // 		case act.MessageDialog:
