@@ -2,7 +2,10 @@ package video
 
 import (
 	"fmt"
+	"gobjection/act"
 	"gobjection/animation"
+	"gobjection/characters"
+	"gobjection/constants"
 	"gobjection/manipulate"
 	"image"
 	"image/color"
@@ -15,33 +18,63 @@ import (
 	"golang.org/x/image/math/fixed"
 )
 
-// func (v *Video) DrawDialog(scene act.Act, index int) error {
-// 	if scene.Kind != act.DialogKind {
-// 		return fmt.Errorf("scene is not a dialog act: %v", scene.Kind)
-// 	}
-// 	if scene.Dialog == nil {
-// 		return fmt.Errorf("scene dialog is nil")
-// 	}
+func (v *Video) DrawDialog(scene act.Act, index int) error {
+	if scene.Kind != act.DialogKind {
+		return fmt.Errorf("scene is not a dialog act: %v", scene.Kind)
+	}
+	if scene.Dialog == nil {
+		return fmt.Errorf("scene dialog is nil")
+	}
 
-// 	var frameIndex int
-// 	var timeElapsed float64 = 1000 / v.FPS
+	frameIndex := -1
+	side := GetCharacterSide(scene.Dialog.ID)
+	var timeElapsed float64
 
-// 	mainBox := v.Images.mainBox
-// 	bg, ajajBench, err := v.loadImagesByCharacter(scene.Dialog.ID)
-// 	if err != nil {
-// 		return fmt.Errorf("drawing dialog error: %w", err)
-// 	}
+	// mainBox := v.Images.MainBox
+	// bg, ajajBench, err := v.loadImagesByCharacter(scene.Dialog.ID)
+	// if err != nil {
+	// 	return fmt.Errorf("drawing dialog error: %w", err)
+	// }
 
-// 	for _, content := range scene.Dialog.Content {
-// 		switch content.Type {
-// 		case act.MessageDialog:
-// 			for {
-// 			}
-// 		}
-// 	}
+	textToShow := []string{}
+	fmt.Printf("textToShow: %v\n", textToShow)
 
-// 	return nil
-// }
+	talkGif, _ := v.GetCharacterTalkAndIdleGifs(scene.Dialog.ID)
+
+	for _, content := range scene.Dialog.Content {
+		switch content.Type {
+		case act.MessageDialog:
+			if delayInMiliseconds := content.Delay.Milliseconds(); delayInMiliseconds > 0 {
+				timeElapsed += float64(delayInMiliseconds)
+				framesToDraw := int(delayInMiliseconds / (1000 / int64(v.FPS)))
+				base, err := v.CreateSpeakFrameFromGIF(talkGif, 0, side, textToShow)
+				var wg sync.WaitGroup
+				for range framesToDraw {
+					frameIndex++
+					wg.Add(1)
+					go func(frameIndex int) {
+						defer wg.Done()
+						if err != nil {
+							panic(fmt.Errorf("failed to create speak gif frame: %v", err))
+						}
+
+						err = v.SaveFrame(base, frameIndex)
+						if err != nil {
+							panic(fmt.Errorf("failed to save frame: %v", err))
+						}
+					}(frameIndex)
+				}
+				wg.Wait()
+			}
+			for {
+				timeElapsed += 1000 / float64(v.FPS)
+				break
+			}
+		}
+	}
+
+	return nil
+}
 
 func (v *Video) DrawGIF(path string, side string) error {
 	if side != "left" && side != "right" {
@@ -64,14 +97,10 @@ func (v *Video) DrawGIF(path string, side string) error {
 		return fmt.Errorf("failed to load gif: %v", err)
 	}
 
-	// Preloads for a faster algorithm
-	baseRec := image.Rect(0, 0, 512, 384)
-	prescaledBg := manipulate.ScaleToSize(bg, baseRec.Dx(), baseRec.Dy())
-	prescaledBench := manipulate.ScaleToSize(ajBench, baseRec.Dx(), baseRec.Dy())
-
 	var wg sync.WaitGroup
 	var timeElapsed float64 = 0
 
+	baseRec := image.Rect(0, 0, 512, 384)
 	for {
 		frame, ok := v.GetFrameFromElapsedTime(gifToDraw, timeElapsed, false)
 		if !ok {
@@ -81,9 +110,9 @@ func (v *Video) DrawGIF(path string, side string) error {
 		go func(frameIndex int) {
 			defer wg.Done()
 			base := image.NewRGBA(baseRec)
-			draw.Draw(base, base.Bounds(), prescaledBg, image.Point{}, draw.Src)
+			draw.Draw(base, base.Bounds(), bg, image.Point{}, draw.Src)
 			draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, baseRec.Dx(), baseRec.Dy()), image.Point{}, draw.Over)
-			draw.Draw(base, base.Bounds(), prescaledBench, image.Point{}, draw.Over)
+			draw.Draw(base, base.Bounds(), ajBench, image.Point{}, draw.Over)
 
 			err := v.SaveFrame(base, frameIndex)
 			if err != nil {
@@ -104,13 +133,13 @@ func (v *Video) DrawAnimation(name animation.Animation) error {
 		// 	At:   v.TotalTimeElapsed,
 		// 	Path: filepath.Join(v.CWD(), "assets", "sound", "sfx-guitar.mp3"),
 		// })
-		return v.DrawGIF(filepath.Join(CWD(), "assets", "characters", "klavier", "klavier-guitars.gif"), "right")
+		return v.DrawGIF(filepath.Join(constants.CWD(), "assets", "characters", "klavier", "klavier-guitars.gif"), "right")
 	case animation.GodotCatchSteaming:
 		// v.Audios = append(v.Audios, AudioInput{
 		// 	At:   v.TotalTimeElapsed,
 		// 	Path: filepath.Join(v.CWD(), "assets", "sound", "sfx-slidin-cofe.mp3"),
 		// })
-		return v.DrawGIF(filepath.Join(CWD(), "tenor.gif"), "right")
+		return v.DrawGIF(filepath.Join(constants.CWD(), "tenor.gif"), "right")
 	}
 
 	return nil
@@ -142,27 +171,22 @@ func (v *Video) CreateSpeakFrameFromGIF(frames *gif.GIF, timeElapsed float64, si
 
 	yIdx := 0
 
-	// Preloads for a faster algorithm
-	baseRec := image.Rect(0, 0, 512, 384)
-	prescaledBg := manipulate.ScaleToSize(bg, baseRec.Dx(), baseRec.Dy())
-	prescaledBench := manipulate.ScaleToSize(ajBench, baseRec.Dx(), baseRec.Dy())
-	prescaledBox := manipulate.ScaleToSize(mainBox, baseRec.Bounds().Dx(), mainBox.Bounds().Dy()+30)
-
 	frame, ok := v.GetFrameFromElapsedTime(frames, timeElapsed, chunk != nil)
 	if !ok {
 		panic("never should be here")
 	}
 
+	baseRec := image.Rect(0, 0, 512, 384)
 	base := image.NewRGBA(baseRec)
-	draw.Draw(base, base.Bounds(), prescaledBg, image.Point{}, draw.Src)
+	draw.Draw(base, base.Bounds(), bg, image.Point{}, draw.Src)
 	draw.Draw(base, base.Bounds(), manipulate.ScaleToSize(frame, baseRec.Dx(), baseRec.Dy()), image.Point{}, draw.Over)
-	draw.Draw(base, base.Bounds(), prescaledBench, image.Point{}, draw.Over)
+	draw.Draw(base, base.Bounds(), ajBench, image.Point{}, draw.Over)
 
 	if chunk == nil {
 		return base, nil
 	}
-	draw.Draw(base, base.Bounds(), prescaledBox, image.Point{
-		Y: -(base.Bounds().Dy() - mainBox.Bounds().Dy() - 30),
+	draw.Draw(base, base.Bounds(), mainBox, image.Point{
+		Y: -(base.Bounds().Dy() - mainBox.Bounds().Dy()),
 	}, draw.Over)
 
 	textHeight := v.FontFace(30).Metrics().Height.Floor()
@@ -182,4 +206,35 @@ func (v *Video) CreateSpeakFrameFromGIF(frames *gif.GIF, timeElapsed float64, si
 	}
 
 	return base, nil
+}
+
+func (v *Video) GetCharacterTalkAndIdleGifs(id characters.Character) (talkGif *gif.GIF, idleGif *gif.GIF) {
+	var talkGifPath string
+	var idleGifPath string
+
+	switch id {
+	case characters.Phoenix:
+		talkGifPath = filepath.Join("phoenix", "phoenix-normal-talk.gif")
+		idleGifPath = filepath.Join("phoenix", "phoenix-normal-idle.gif")
+	case characters.Klavier:
+		talkGifPath = filepath.Join("klavier", "klavier-normal-talk.gif")
+		idleGifPath = filepath.Join("klavier", "klavier-normal-idle.gif")
+	case characters.Edgeworth:
+		talkGifPath = filepath.Join("edgeworth", "edgeworth-normal-talk.gif")
+		idleGifPath = filepath.Join("edgeworth", "edgeworth-normal-idle.gif")
+	}
+
+	talkGifPath = filepath.Join(constants.CWD(), "assets", "characters", talkGifPath)
+	idleGifPath = filepath.Join(constants.CWD(), "assets", "characters", idleGifPath)
+
+	talkGif, err := LoadGif(talkGifPath)
+	if err != nil {
+		panic(err)
+	}
+
+	idleGif, err = LoadGif(idleGifPath)
+	if err != nil {
+		panic(err)
+	}
+	return
 }

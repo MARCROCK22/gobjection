@@ -4,13 +4,15 @@ import (
 	"errors"
 	"fmt"
 	"gobjection/act"
-	"gobjection/animation"
 	"gobjection/characters"
+	"gobjection/constants"
+	"gobjection/manipulate"
 	"image"
 	"image/gif"
 	"image/png"
 	"os"
 	"path/filepath"
+	"sync"
 )
 
 type Video struct {
@@ -38,11 +40,13 @@ type Video struct {
 
 func NewVideo() *Video {
 	v := &Video{}
-	v.Images.BgLeft = LoadBg("left")
-	v.Images.BgRight = LoadBg("right")
-	v.Images.AjBenchLeft = LoadAjBench("left")
-	v.Images.AjBenchRight = LoadAjBench("right")
-	v.Images.MainBox = LoadMainBox()
+
+	v.Images.BgLeft = manipulate.ScaleToSize(LoadBg("left"), 512, 384)
+	v.Images.BgRight = manipulate.ScaleToSize(LoadBg("right"), 512, 384)
+	v.Images.AjBenchLeft = manipulate.ScaleToSize(LoadAjBench("left"), 512, 384)
+	v.Images.AjBenchRight = manipulate.ScaleToSize(LoadAjBench("right"), 512, 384)
+	mainBox := LoadMainBox()
+	v.Images.MainBox = manipulate.ScaleToSize(mainBox, 512, mainBox.Bounds().Dy()+30)
 	return v
 }
 
@@ -62,30 +66,34 @@ func (v *Video) Create() error {
 	// 	}
 	// }
 
-	err := v.DrawAnimation(animation.KlavierGuitar)
-	if err != nil {
-		return fmt.Errorf("failed to draw animation: %v", err)
-	}
-	fmt.Printf("\"done\": %v\n", "done")
-
-	// var wg sync.WaitGroup
-
-	// for _, a := range v.Acts {
-	// 	wg.Add(1)
-	// 	defer wg.Done()
-
-	// 	switch a.Kind {
-	// 	case act.DialogKind:
-	// 		// v.DrawDialog(index, *a.Dialog)
-	// 	}
+	// err := v.DrawAnimation(animation.KlavierGuitar)
+	// if err != nil {
+	// 	return fmt.Errorf("failed to draw animation: %v", err)
 	// }
+	// fmt.Printf("\"done\": %v\n", "done")
 
-	// wg.Wait()
+	var wg sync.WaitGroup
+
+	for index, a := range v.Acts {
+		wg.Add(1)
+		go func(a act.Act, index int) {
+			defer wg.Done()
+			switch a.Kind {
+			case act.DialogKind:
+				err := v.DrawDialog(a, index)
+				if err != nil {
+					panic(fmt.Errorf("failed to draw dialog: %v", err))
+				}
+			}
+		}(a, index)
+	}
+
+	wg.Wait()
 	return nil
 }
 
 func (v *Video) SaveFrame(img image.Image, frameIndex int) error {
-	framePath := filepath.Join(CWD(), v.FramesDir, fmt.Sprintf("frame-%d.png", frameIndex))
+	framePath := filepath.Join(constants.CWD(), v.FramesDir, fmt.Sprintf("frame-%d.png", frameIndex))
 	f, err := os.Create(framePath)
 	if err != nil {
 		return err

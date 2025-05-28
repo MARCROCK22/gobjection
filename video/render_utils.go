@@ -2,19 +2,13 @@ package video
 
 import (
 	"fmt"
+	"gobjection/characters"
+	"gobjection/constants"
 	"image"
 	"image/gif"
 	"os"
 	"path/filepath"
 )
-
-func CWD() string {
-	cwd, err := os.Getwd()
-	if err != nil {
-		panic(err)
-	}
-	return cwd
-}
 
 func LoadImage(imagePath string) (image.Image, error) {
 	imageFile, err := os.Open(imagePath)
@@ -44,7 +38,7 @@ func LoadGif(gifPath string) (*gif.GIF, error) {
 }
 
 func LoadBg(side string) image.Image {
-	bg, err := LoadImage(filepath.Join(CWD(), "assets", "bg", fmt.Sprintf("bg_%s.png", side)))
+	bg, err := LoadImage(filepath.Join(constants.CWD(), "assets", "bg", fmt.Sprintf("bg_%s.png", side)))
 	if err != nil {
 		panic(fmt.Sprintf("failed to load background image: %v", err))
 	}
@@ -52,7 +46,7 @@ func LoadBg(side string) image.Image {
 }
 
 func LoadAjBench(side string) image.Image {
-	ajBench, err := LoadImage(filepath.Join(CWD(), "assets", "fg", fmt.Sprintf("aj_bench_%s.png", side)))
+	ajBench, err := LoadImage(filepath.Join(constants.CWD(), "assets", "fg", fmt.Sprintf("aj_bench_%s.png", side)))
 	if err != nil {
 		panic(fmt.Sprintf("failed to load bench image: %v", err))
 	}
@@ -60,9 +54,21 @@ func LoadAjBench(side string) image.Image {
 }
 
 func LoadMainBox() image.Image {
-	mainBox, err := LoadImage(filepath.Join(CWD(), "assets", "textbox", "mainbox.png"))
+	mainBox, err := LoadImage(filepath.Join(constants.CWD(), "assets", "textbox", "mainbox.png"))
 	if err != nil {
 		panic(fmt.Sprintf("failed to load main box image: %v", err))
 	}
 	return mainBox
+}
+
+func GetCharacterSide(id characters.Character) string {
+	switch id {
+	case characters.Edgeworth,
+		characters.Klavier:
+		return "right"
+	case characters.Phoenix:
+		return "left"
+	default:
+		panic(fmt.Sprintf("unknown character side for %s", id))
+	}
 }

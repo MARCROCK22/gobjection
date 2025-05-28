@@ -18,10 +18,10 @@ type Dialog struct {
 }
 
 type DialogContent struct {
-	Type   DialogType `json:"type"`
-	Effect string     `json:"effect"`
-	Line   string     `json:"line"`
-	Color  string     `json:"color"`
-	Speed  time.Time  `json:"speed"`
-	Delay  time.Time  `json:"delay"`
+	Type   DialogType    `json:"type"`
+	Effect string        `json:"effect"`
+	Line   string        `json:"line"`
+	Color  string        `json:"color"`
+	Speed  time.Duration `json:"speed"`
+	Delay  time.Duration `json:"delay"`
 }

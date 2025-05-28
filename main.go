@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"gobjection/act"
+	"gobjection/characters"
 	"gobjection/video"
 	"os"
 	"sync"
@@ -26,7 +27,11 @@ func main() {
 		go func(i int) {
 			defer wg.Done()
 			dirPath := fmt.Sprintf("frames/%d", i)
-			os.RemoveAll(dirPath)
+			// err := os.RemoveAll(dirPath)
+			// if err != nil {
+			// 	fmt.Println("Error removing directory:", err)
+			// 	return
+			// }
 			err = os.Mkdir(dirPath, 0755)
 			if err != nil {
 				if os.IsExist(err) {
@@ -50,12 +55,37 @@ func main() {
 			v.OutputFile = "output.mp4"
 			v.FramesDir = dirPath
 			v.Acts = []act.Act{
-				{},
+				{
+					Kind: act.DialogKind,
+					Dialog: &act.Dialog{
+						ID:   characters.Phoenix,
+						Name: "marcrock22",
+						Content: []act.DialogContent{
+							{
+								Type:  "message",
+								Line:  "Hello, world! This is a test message for the video rendering process.",
+								Color: "white",
+								Speed: 50,
+							},
+							{
+								Type:  "message",
+								Line:  "...",
+								Speed: 500,
+							},
+							{
+								Delay: time.Second * 2,
+								Type:  "message",
+								Line:  "Let's see how this works with multiple frames and characters.",
+								Color: "white",
+								Speed: 50,
+							},
+						},
+					},
+				},
 			}
 			err := v.Create()
 			if err != nil {
 				fmt.Println("Error creating video:", err)
-				return
 			}
 		}(i)
 	}
