@@ -33,13 +33,13 @@ func (v *Video) DrawDialog(scene act.Act, index int) error {
 	var timeElapsedInContent float64
 	fontFace := v.FontFace(30)
 
-	textToShow := []string{}
-
 	talkGif, idleGif := v.GetCharacterTalkAndIdleGifs(scene.Dialog.ID)
 	parsedRunes := ParseDialogContent(scene.Dialog)
 
+	var textToShow []string
 	var state string
 	var timeElapsedInGif float64
+	var wg sync.WaitGroup
 	for {
 		runesElapsedTime := GetParsedCharsFromElapsedTime(parsedRunes, timeElapsedInContent)
 		var strContent string
@@ -76,20 +76,24 @@ func (v *Video) DrawDialog(scene act.Act, index int) error {
 		case "talk":
 			g = talkGif
 		}
-		base, err := v.CreateSpeakFrameFromGIF(g, timeElapsedInGif, side, textToShow)
-		if err != nil {
-			panic(err)
-		}
-		err = v.SaveFrame(base, frameIndex)
-		if err != nil {
-			return fmt.Errorf("failed to save frame: %v", err)
-		}
+		wg.Add(1)
+		go func(actualGif *gif.GIF, fi int, teig float64, tts []string) {
+			defer wg.Done()
+			base, err := v.CreateSpeakFrameFromGIF(actualGif, teig, side, tts)
+			if err != nil {
+				panic(err)
+			}
+			err = v.SaveFrame(base, fi)
+			if err != nil {
+				panic(fmt.Errorf("failed to save frame: %v", err))
+			}
+		}(g, frameIndex, timeElapsedInGif, textToShow)
 		frameIndex++
 		if len(parsedRunes) == len(runesElapsedTime) && timeElapsedInContent >= runesElapsedTime[len(runesElapsedTime)-1].ShowAt {
 			break
 		}
 	}
-
+	wg.Wait()
 	return nil
 }
 
