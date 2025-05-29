@@ -49,7 +49,6 @@ func (v *Video) DrawDialog(scene act.Act, index int) error {
 
 		if len(runesElapsedTime) != len(parsedRunes) {
 			isIdleFrame := parsedRunes[len(runesElapsedTime)].IsIdleFrame
-			fmt.Println(isIdleFrame)
 			if isIdleFrame {
 				if state != "idle" {
 					state = "idle"
