@@ -2,6 +2,7 @@ package video
 
 import (
 	"fmt"
+	"gobjection/act"
 	"gobjection/characters"
 	"gobjection/constants"
 	"image"
@@ -71,4 +72,53 @@ func GetCharacterSide(id characters.Character) string {
 	default:
 		panic(fmt.Sprintf("unknown character side for %s", id))
 	}
+}
+
+type ParsedChar struct {
+	Char        rune
+	ShowAt      float64
+	IsIdleFrame bool
+}
+
+func ParseDialogContent(dialog *act.Dialog) []ParsedChar {
+	var timeElapsed float64
+	var lastShowAt float64
+	parsed := []ParsedChar{}
+
+	for _, content := range dialog.Content {
+		for i, char := range content.Line {
+			showAt := float64(i+1)*float64(content.Speed.Milliseconds()) + float64(content.Delay.Milliseconds()) + timeElapsed
+			parsed = append(parsed, ParsedChar{
+				Char:        char,
+				ShowAt:      showAt,
+				IsIdleFrame: i == 0,
+			})
+			lastShowAt = showAt
+		}
+		timeElapsed = lastShowAt
+	}
+
+	return parsed
+}
+
+func GetLastNPageOfChunk[T any](chunk []T, chunkSize int) []T {
+	l := len(chunk)
+	if l == 0 {
+		return nil
+	}
+	module := l % chunkSize
+	if module == 0 {
+		return chunk[l-chunkSize:]
+	}
+	return chunk[l-module:]
+}
+
+func GetParsedCharsFromElapsedTime(parsed []ParsedChar, timeElapsed float64) []ParsedChar {
+	var chars []ParsedChar
+	for _, char := range parsed {
+		if char.ShowAt <= timeElapsed {
+			chars = append(chars, char)
+		}
+	}
+	return chars
 }

@@ -7,6 +7,7 @@ import (
 	"gobjection/characters"
 	"gobjection/constants"
 	"gobjection/manipulate"
+	"gobjection/text"
 	"image"
 	"image/color"
 	"image/draw"
@@ -26,50 +27,66 @@ func (v *Video) DrawDialog(scene act.Act, index int) error {
 		return fmt.Errorf("scene dialog is nil")
 	}
 
-	frameIndex := -1
+	frameIndex := 0
 	side := GetCharacterSide(scene.Dialog.ID)
-	var timeElapsed float64
-
-	// mainBox := v.Images.MainBox
-	// bg, ajajBench, err := v.loadImagesByCharacter(scene.Dialog.ID)
-	// if err != nil {
-	// 	return fmt.Errorf("drawing dialog error: %w", err)
-	// }
+	var totalTimeElapsed float64
+	var timeElapsedInContent float64
+	fontFace := v.FontFace(30)
 
 	textToShow := []string{}
-	fmt.Printf("textToShow: %v\n", textToShow)
 
-	talkGif, _ := v.GetCharacterTalkAndIdleGifs(scene.Dialog.ID)
+	talkGif, idleGif := v.GetCharacterTalkAndIdleGifs(scene.Dialog.ID)
+	parsedRunes := ParseDialogContent(scene.Dialog)
 
-	for _, content := range scene.Dialog.Content {
-		switch content.Type {
-		case act.MessageDialog:
-			if delayInMiliseconds := content.Delay.Milliseconds(); delayInMiliseconds > 0 {
-				timeElapsed += float64(delayInMiliseconds)
-				framesToDraw := int(delayInMiliseconds / (1000 / int64(v.FPS)))
-				base, err := v.CreateSpeakFrameFromGIF(talkGif, 0, side, textToShow)
-				var wg sync.WaitGroup
-				for range framesToDraw {
-					frameIndex++
-					wg.Add(1)
-					go func(frameIndex int) {
-						defer wg.Done()
-						if err != nil {
-							panic(fmt.Errorf("failed to create speak gif frame: %v", err))
-						}
+	var state string
+	var timeElapsedInGif float64
+	for {
+		runesElapsedTime := GetParsedCharsFromElapsedTime(parsedRunes, timeElapsedInContent)
+		var strContent string
+		for _, parsedRune := range runesElapsedTime {
+			strContent += string(parsedRune.Char)
+		}
 
-						err = v.SaveFrame(base, frameIndex)
-						if err != nil {
-							panic(fmt.Errorf("failed to save frame: %v", err))
-						}
-					}(frameIndex)
+		if len(runesElapsedTime) != len(parsedRunes) {
+			isIdleFrame := parsedRunes[len(runesElapsedTime)].IsIdleFrame
+			fmt.Println(isIdleFrame)
+			if isIdleFrame {
+				if state != "idle" {
+					state = "idle"
+					timeElapsedInGif = 0
 				}
-				wg.Wait()
+			} else {
+				if state != "talk" {
+					state = "talk"
+					timeElapsedInGif = 0
+				}
 			}
-			for {
-				timeElapsed += 1000 / float64(v.FPS)
-				break
-			}
+		}
+
+		chunkedText := GetLastNPageOfChunk(text.SplitText(fontFace, strContent, 480), 3)
+		textToShow = chunkedText
+		timePerFrame := 1000 / float64(v.FPS)
+		totalTimeElapsed += timePerFrame
+		timeElapsedInContent += timePerFrame
+		timeElapsedInGif += timePerFrame
+		var g *gif.GIF
+		switch state {
+		case "idle":
+			g = idleGif
+		case "talk":
+			g = talkGif
+		}
+		base, err := v.CreateSpeakFrameFromGIF(g, timeElapsedInGif, side, textToShow)
+		if err != nil {
+			panic(err)
+		}
+		err = v.SaveFrame(base, frameIndex)
+		if err != nil {
+			return fmt.Errorf("failed to save frame: %v", err)
+		}
+		frameIndex++
+		if len(parsedRunes) == len(runesElapsedTime) && timeElapsedInContent >= runesElapsedTime[len(runesElapsedTime)-1].ShowAt {
+			break
 		}
 	}
 
