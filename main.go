@@ -69,8 +69,16 @@ func main() {
 							},
 							{
 								Type:  "message",
-								Line:  "...",
-								Speed: 500 * time.Millisecond,
+								Line:  ".",
+								Delay: 500 * time.Millisecond,
+							}, {
+								Type:  "message",
+								Line:  ".",
+								Delay: 500 * time.Millisecond,
+							}, {
+								Type:  "message",
+								Line:  ".",
+								Delay: 500 * time.Millisecond,
 							},
 							{
 								Delay: time.Second * 2,
