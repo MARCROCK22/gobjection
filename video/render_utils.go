@@ -5,6 +5,7 @@ import (
 	"gobjection/act"
 	"gobjection/characters"
 	"gobjection/constants"
+	"gobjection/global"
 	"image"
 	"image/gif"
 	"os"
@@ -74,23 +75,18 @@ func GetCharacterSide(id characters.Character) string {
 	}
 }
 
-type ParsedChar struct {
-	Char        rune
-	ShowAt      float64
-	IsIdleFrame bool
-}
-
-func ParseDialogContent(dialog *act.Dialog) []ParsedChar {
+func ParseDialogContent(dialog *act.Dialog) []global.ParsedChar {
 	var timeElapsed float64
 	var lastShowAt float64
-	parsed := []ParsedChar{}
+	parsed := []global.ParsedChar{}
 
 	for _, content := range dialog.Content {
 		for i, char := range content.Line {
 			showAt := float64(i+1)*float64(content.Speed.Milliseconds()) + float64(content.Delay.Milliseconds()) + timeElapsed
-			parsed = append(parsed, ParsedChar{
+			parsed = append(parsed, global.ParsedChar{
 				Char:        char,
 				ShowAt:      showAt,
+				Color:       content.Color,
 				IsIdleFrame: i == 0,
 			})
 			lastShowAt = showAt
@@ -113,8 +109,8 @@ func GetLastNPageOfChunk[T any](chunk []T, chunkSize int) []T {
 	return chunk[l-module:]
 }
 
-func GetParsedCharsFromElapsedTime(parsed []ParsedChar, timeElapsed float64) []ParsedChar {
-	var chars []ParsedChar
+func GetParsedCharsFromElapsedTime(parsed []global.ParsedChar, timeElapsed float64) []global.ParsedChar {
+	var chars []global.ParsedChar
 	for _, char := range parsed {
 		if char.ShowAt <= timeElapsed {
 			chars = append(chars, char)

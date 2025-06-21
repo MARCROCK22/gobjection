@@ -6,10 +6,10 @@ import (
 	"gobjection/animation"
 	"gobjection/characters"
 	"gobjection/constants"
+	"gobjection/global"
 	"gobjection/manipulate"
 	"gobjection/text"
 	"image"
-	"image/color"
 	"image/draw"
 	"image/gif"
 	"path/filepath"
@@ -36,16 +36,12 @@ func (v *Video) DrawDialog(scene act.Act, index int) error {
 	talkGif, idleGif := v.GetCharacterTalkAndIdleGifs(scene.Dialog.ID)
 	parsedRunes := ParseDialogContent(scene.Dialog)
 
-	var textToShow []string
+	var textToShow [][]global.ParsedChar
 	var state string
 	var timeElapsedInGif float64
 	var wg sync.WaitGroup
 	for {
 		runesElapsedTime := GetParsedCharsFromElapsedTime(parsedRunes, timeElapsedInContent)
-		var strContent string
-		for _, parsedRune := range runesElapsedTime {
-			strContent += string(parsedRune.Char)
-		}
 
 		if len(runesElapsedTime) != len(parsedRunes) {
 			isIdleFrame := parsedRunes[len(runesElapsedTime)].IsIdleFrame
@@ -62,7 +58,7 @@ func (v *Video) DrawDialog(scene act.Act, index int) error {
 			}
 		}
 
-		chunkedText := GetLastNPageOfChunk(text.SplitText(fontFace, strContent, 480), 3)
+		chunkedText := GetLastNPageOfChunk(text.SplitText(fontFace, runesElapsedTime, 480), 3)
 		textToShow = chunkedText
 		timePerFrame := 1000 / float64(v.FPS)
 		totalTimeElapsed += timePerFrame
@@ -76,7 +72,7 @@ func (v *Video) DrawDialog(scene act.Act, index int) error {
 			g = talkGif
 		}
 		wg.Add(1)
-		go func(actualGif *gif.GIF, fi int, teig float64, tts []string) {
+		go func(actualGif *gif.GIF, fi int, teig float64, tts [][]global.ParsedChar) {
 			defer wg.Done()
 			base, err := v.CreateSpeakFrameFromGIF(actualGif, teig, side, tts)
 			if err != nil {
@@ -165,7 +161,7 @@ func (v *Video) DrawAnimation(name animation.Animation) error {
 	return nil
 }
 
-func (v *Video) DrawSpeakChunk(frames *gif.GIF, frameIndex int, timeElapsed float64, side string, chunk []string) error {
+func (v *Video) DrawSpeakChunk(frames *gif.GIF, frameIndex int, timeElapsed float64, side string, chunk [][]global.ParsedChar) error {
 	if side != "left" && side != "right" {
 		return fmt.Errorf("side must be either 'left' or 'right'")
 	}
@@ -177,7 +173,7 @@ func (v *Video) DrawSpeakChunk(frames *gif.GIF, frameIndex int, timeElapsed floa
 	return nil
 }
 
-func (v *Video) CreateSpeakFrameFromGIF(frames *gif.GIF, timeElapsed float64, side string, chunk []string) (image.Image, error) {
+func (v *Video) CreateSpeakFrameFromGIF(frames *gif.GIF, timeElapsed float64, side string, chunk [][]global.ParsedChar) (image.Image, error) {
 	bg, err := v.getBackgroundBySide(side)
 	if err != nil {
 		return nil, fmt.Errorf("drawing speak chunk error: %w", err)
@@ -212,16 +208,20 @@ func (v *Video) CreateSpeakFrameFromGIF(frames *gif.GIF, timeElapsed float64, si
 	textHeight := v.FontFace(30).Metrics().Height.Floor()
 	for _, line := range chunk {
 		y := yIdx*textHeight + 320
-		drawer := &font.Drawer{
-			Dst:  base,
-			Src:  image.NewUniform(color.White),
-			Face: v.FontFace(30),
-			Dot: fixed.Point26_6{
-				X: fixed.I(18),
-				Y: fixed.I(y),
-			},
+		x := 0
+		for _, char := range line {
+			drawer := &font.Drawer{
+				Dst:  base,
+				Src:  image.NewUniform(text.RgbaStringToColorRGBA(char.Color)),
+				Face: v.FontFace(30),
+				Dot: fixed.Point26_6{
+					X: fixed.I(18 + x),
+					Y: fixed.I(y),
+				},
+			}
+			x += drawer.MeasureString(string(char.Char)).Ceil()
+			drawer.DrawString(string(char.Char))
 		}
-		drawer.DrawString(line)
 		yIdx++
 	}
 

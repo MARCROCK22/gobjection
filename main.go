@@ -64,27 +64,30 @@ func main() {
 							{
 								Type:  "message",
 								Line:  "Hello, world! This is a test message for the video rendering process.",
-								Color: "white",
+								Color: "#ffffffff",
 								Speed: 50 * time.Millisecond,
 							},
 							{
 								Type:  "message",
 								Line:  ".",
+								Color: "#ff0000ff",
 								Delay: 500 * time.Millisecond,
 							}, {
 								Type:  "message",
 								Line:  ".",
+								Color: "#ffff00ff",
 								Delay: 500 * time.Millisecond,
 							}, {
 								Type:  "message",
 								Line:  ".",
+								Color: "#ff00ffff",
 								Delay: 500 * time.Millisecond,
 							},
 							{
 								Delay: time.Second * 2,
 								Type:  "message",
 								Line:  "Let's see how this works with multiple frames and characters.",
-								Color: "white",
+								Color: "#ffffffff",
 								Speed: 50 * time.Millisecond,
 							},
 						},
