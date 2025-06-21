@@ -44,17 +44,10 @@ func (v *Video) DrawDialog(scene act.Act, index int) error {
 		runesElapsedTime := GetParsedCharsFromElapsedTime(parsedRunes, timeElapsedInContent)
 
 		if len(runesElapsedTime) != len(parsedRunes) {
-			isIdleFrame := parsedRunes[len(runesElapsedTime)].IsIdleFrame
-			if isIdleFrame {
-				if state != "idle" {
-					state = "idle"
-					timeElapsedInGif = 0
-				}
-			} else {
-				if state != "talk" {
-					state = "talk"
-					timeElapsedInGif = 0
-				}
+			newState := parsedRunes[len(runesElapsedTime)].Animation
+			if newState != state {
+				state = newState
+				timeElapsedInGif = 0
 			}
 		}
 

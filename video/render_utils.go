@@ -84,10 +84,10 @@ func ParseDialogContent(dialog *act.Dialog) []global.ParsedChar {
 		for i, char := range content.Line {
 			showAt := float64(i+1)*float64(content.Speed.Milliseconds()) + float64(content.Delay.Milliseconds()) + timeElapsed
 			parsed = append(parsed, global.ParsedChar{
-				Char:        char,
-				ShowAt:      showAt,
-				Color:       content.Color,
-				IsIdleFrame: i == 0,
+				Char:      char,
+				ShowAt:    showAt,
+				Color:     content.Color,
+				Animation: content.State,
 			})
 			lastShowAt = showAt
 		}

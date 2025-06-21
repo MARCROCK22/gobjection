@@ -24,4 +24,5 @@ type DialogContent struct {
 	Color  string        `json:"color"`
 	Speed  time.Duration `json:"speed"`
 	Delay  time.Duration `json:"delay"`
+	State  string        `json:"animation"`
 }
