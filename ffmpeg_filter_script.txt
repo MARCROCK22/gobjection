@@ -1,2 +1,0 @@
-[1:a]adelay=500|500[a0];
-[a0]amix=inputs=1:dropout_transition=0:normalize=0[outa]
