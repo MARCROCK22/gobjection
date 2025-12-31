@@ -11,3 +11,9 @@ type Data struct {
 	Content       string `json:"content"`
 	CharacterName string `json:"character_name"`
 }
+
+type DrawFrame struct {
+	ChunkedParsedChar [][]ParsedChar
+	framesNeeded      int
+	Data              Data
+}

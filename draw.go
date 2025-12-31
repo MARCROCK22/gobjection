@@ -1,26 +1,32 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image"
+	"image/color"
+	"image/draw"
 	"image/gif"
-	"image/png"
 	"log"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 
+	"github.com/disintegration/imaging"
 	"github.com/fogleman/gg"
 	"github.com/gofrs/uuid/v5"
+	"golang.org/x/image/font"
 )
+
+const IdleTimeMilliseconds = 2_000
 
 type Video struct {
 	id      string
 	options VideoOptions
-	frames  []image.Image
 	idx     int
+	frames  []DrawFrame
+	fps     float64
 }
 
 func NewVideo(videoOptions VideoOptions) *Video {
@@ -31,80 +37,288 @@ func NewVideo(videoOptions VideoOptions) *Video {
 	return &Video{
 		id:      id.String(),
 		options: videoOptions,
+		fps:     18,
+	}
+}
+
+func (v *Video) PreCalculate() {
+	for _, data := range v.options.Data {
+		v.CalculateData(data)
 	}
 }
 
 func (v *Video) Draw() {
-	for _, data := range v.options.Data {
-		err := v.DrawScene(data)
-		if err != nil {
-			log.Panicf("failed to draw scene: %v", err)
-		}
+	var framesLength int
+	for _, frame := range v.frames {
+		v.DrawFrame(frame, framesLength)
+		framesLength += frame.framesNeeded
 	}
 }
 
-func (v *Video) DrawScene(data Data) error {
-	dc := gg.NewContext(512, 384)
-	var backgrund image.Image
-	var character *gif.GIF
-
-	switch data.CharacterName {
-	case "phoenix":
-		backgrund = LoadImage("assets/bg/bg_left.png")
-		character = LoadGif("assets/characters/phoenix/phoenix-coffee-idle.gif")
-	case "maya":
-		backgrund = LoadImage("assets/bg/bg_left.png")
-		character = LoadGif("assets/characters/maya.gif")
-	case "klavier":
-		backgrund = LoadImage("assets/bg/bg_right.png")
-		character = LoadGif("assets/characters/klavier/klavier-guitars.gif")
+func (v *Video) DrawFrame(frame DrawFrame, offsetFramesIndex int) {
+	switch frame.Data.Kind {
+	case "dialog":
+		v.DrawDialogFrame(frame, offsetFramesIndex)
 	default:
-		return fmt.Errorf("unknown character name: %s", data.CharacterName)
+		log.Panicf("unknown frame kind: %s", frame.Data.Kind)
 	}
-	fmt.Printf("len(character.Image): %v\n", len(character.Image))
-
-	fps := 18.0
-	timePerFrameMs := 1000 / fps
-
-	var currentDurationMs float64
-	for {
-		frameImg, ok := v.GetFrameFromElapsedTime(character, currentDurationMs, false)
-		if !ok {
-			break
-		}
-
-		dc.Push()
-		dc.Scale(2, 2)
-		dc.DrawImage(backgrund, 0, 0)
-		dc.Pop()
-
-		dc.Push()
-		dc.Scale(2, 2)
-		dc.DrawImage(frameImg, 0, 0)
-		dc.Pop()
-
-		pngEncoder := &png.Encoder{
-			CompressionLevel: png.NoCompression,
-		}
-
-		var b = new(bytes.Buffer)
-		if err := pngEncoder.Encode(b, dc.Image()); err != nil {
-			log.Panicf("failed to encode frame %d to PNG: %v", v.idx, err)
-		}
-		if err := os.WriteFile(fmt.Sprintf("frames/frame-%d.png", v.idx), b.Bytes(), 0644); err != nil {
-			log.Panicf("failed to save frame %d: %v", v.idx, err)
-		}
-		v.idx++
-		currentDurationMs += timePerFrameMs
-	}
-
-	return nil
 }
 
-var cachedImages = make(map[string]image.Image)
+func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
+	fmt.Printf("frame.framesNeeded: %v\n", frame.framesNeeded)
+	idx := offsetFramesIndex
+	var backgrund image.Image
+	var backgrundBench image.Image
+	var characterTalkingGif *gif.GIF
+	var characterIdleGif *gif.GIF
+	var center bool
+	_ = characterIdleGif
+	switch frame.Data.CharacterName {
+	case "phoenix":
+		backgrund = LoadImage("assets/bg/bg_left.png", 2)
+		characterTalkingGif = LoadGif("assets/characters/phoenix/phoenix-coffee-talk.gif", 2)
+		characterIdleGif = LoadGif("assets/characters/phoenix/phoenix-coffee-idle.gif", 2)
+		backgrundBench = LoadImage("assets/fg/aj_bench_left.png", 2)
+	case "maya":
+		backgrund = LoadImage("assets/bg/bg_center.png", 2)
+		characterTalkingGif = LoadGif("assets/characters/maya/maya-normal-talk.gif", 2)
+		characterIdleGif = LoadGif("assets/characters/maya/maya-normal-idle.gif", 2)
+		backgrundBench = LoadImage("assets/fg/witness_stand.png", 2)
+		center = true
+	case "klavier":
+		backgrund = LoadImage("assets/bg/bg_right.png", 2)
+		characterTalkingGif = LoadGif("assets/characters/klavier/klavier-normal-talk.gif", 2)
+		characterIdleGif = LoadGif("assets/characters/klavier/klavier-normal-idle.gif", 2)
+		backgrundBench = LoadImage("assets/fg/aj_bench_right.png", 2)
+	default:
+		log.Panicf("unknown character name: %s", frame.Data.CharacterName)
+	}
 
-func LoadImage(path string) image.Image {
-	if img, ok := cachedImages[path]; ok {
+	textbox := LoadImage("assets/textbox/mainbox.png", 2)
+	fmt.Printf("len(frame.ChunkedParsedChar): %v\n", len(frame.ChunkedParsedChar))
+	var timeElapsed float64
+	for _, chunk := range frame.ChunkedParsedChar {
+		var fullChunkContent strings.Builder
+		for _, char := range chunk {
+			fullChunkContent.WriteRune(char.Char)
+		}
+		var currentContent strings.Builder
+
+		for ; ; idx++ {
+			currentContent.Reset()
+
+			parsedChars := GetParsedCharsFromElapsedTime(chunk, timeElapsed)
+			for _, char := range parsedChars {
+				currentContent.WriteRune(char.Char)
+			}
+
+			dc := gg.NewContext(512, 384)
+			dc.SetFontFace(
+				LoadFontFace("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf", 30),
+			)
+			wrapped := ContentWrap(dc, currentContent.String(), 440)
+
+			dc.DrawImage(backgrund, 0, 0)
+			frame, ok := v.GetFrameFromElapsedTime(characterTalkingGif, timeElapsed, true)
+			if !ok {
+				log.Panicf("failed to get character frame at timeElapsed %f", timeElapsed)
+			}
+
+			dc.DrawImage(frame, 0, 0)
+			if center {
+				dc.DrawImageAnchored(backgrundBench, backgrund.Bounds().Dx()/2, 0, 0.5, 0)
+			} else {
+				dc.DrawImage(backgrundBench, 0, 0)
+			}
+			dc.DrawImage(textbox, 0, dc.Height()-textbox.Bounds().Dy())
+
+			dc.SetColor(color.White)
+			for i, line := range wrapped {
+				dc.DrawString(line, 36, 300+float64(i)*30)
+			}
+			// dc.DrawString(strings.Join(wrapped, "\n"), 36, 300)
+			if err := dc.SavePNG(fmt.Sprintf("frames/frame-%d.png", idx)); err != nil {
+				log.Panicf("failed to save dialog frame %d: %v", idx, err)
+			}
+
+			timeElapsed += 1_000 / v.fps
+			if fullChunkContent.String() == currentContent.String() {
+				break
+			}
+		}
+
+		// Idle time after chunk
+		for i := 0; i < int(IdleTimeMilliseconds/(1_000/v.fps)); i++ {
+			dc := gg.NewContext(512, 384)
+			dc.SetFontFace(
+				LoadFontFace("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf", 30),
+			)
+			wrapped := ContentWrap(dc, currentContent.String(), 440)
+			dc.DrawImage(backgrund, 0, 0)
+			frame, ok := v.GetFrameFromElapsedTime(characterIdleGif, timeElapsed, true)
+			if !ok {
+				log.Panicf("failed to get character idle frame at timeElapsed %f", timeElapsed)
+			}
+			dc.DrawImage(frame, 0, 0)
+			if center {
+				dc.DrawImageAnchored(backgrundBench, backgrund.Bounds().Dx()/2, 0, 0.5, 0)
+			} else {
+				dc.DrawImage(backgrundBench, 0, 0)
+			}
+			dc.DrawImage(textbox, 0, dc.Height()-textbox.Bounds().Dy())
+			dc.SetColor(color.White)
+			for i, line := range wrapped {
+				dc.DrawString(line, 36, 300+float64(i)*30)
+			}
+			if err := dc.SavePNG(fmt.Sprintf("frames/frame-%d.png", idx)); err != nil {
+				log.Panicf("failed to save idle dialog frame %d: %v", idx, err)
+			}
+			timeElapsed += 1_000 / v.fps
+			idx++
+		}
+	}
+}
+
+func GetParsedCharsFromElapsedTime(parsed []ParsedChar, timeElapsed float64) []ParsedChar {
+	var chars []ParsedChar
+	for _, char := range parsed {
+		if char.ShowAt <= timeElapsed {
+			chars = append(chars, char)
+		}
+	}
+	return chars
+}
+
+func (v *Video) CalculateData(data Data) {
+	switch data.Kind {
+	case "dialog":
+		v.CalculateDialogFrames(data)
+	default:
+		log.Panicf("unknown data kind: %s", data.Kind)
+	}
+}
+
+func (v *Video) CalculateDialogFrames(data Data) {
+	dc := gg.NewContext(512, 384)
+	dc.SetFontFace(
+		LoadFontFace("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf", 30),
+	)
+	wrapped := ContentWrap(dc, data.Content, 440)
+
+	chunkedTimestamps := ChunkedGetRunesTimestamps(wrapped, 3)
+	var dialogTimeMs float64
+
+	dialogTimeMs = float64(len(chunkedTimestamps)) * IdleTimeMilliseconds
+	dialogTimeMs += chunkedTimestamps[len(chunkedTimestamps)-1][len(chunkedTimestamps[len(chunkedTimestamps)-1])-1].ShowAt
+
+	for i := range chunkedTimestamps {
+		if i == 0 {
+			continue
+		}
+		dialogTimeMs -= IdleTimeMilliseconds
+	}
+
+	framesNeeded := int(math.Ceil((dialogTimeMs / 1_000) * v.fps))
+
+	v.frames = append(v.frames, DrawFrame{
+		Data:              data,
+		framesNeeded:      framesNeeded,
+		ChunkedParsedChar: chunkedTimestamps,
+	})
+}
+
+func Chunkify[T any](items []T, chunkSize int) [][]T {
+	var chunks [][]T
+	for i := 0; i < len(items); i += chunkSize {
+		end := min(i+chunkSize, len(items))
+		chunks = append(chunks, items[i:end])
+	}
+	return chunks
+}
+
+type ParsedChar struct {
+	Char   rune
+	ShowAt float64
+}
+
+type ParsedContent struct {
+	Content string
+	ShowAt  float64
+}
+
+func GetRunesTimestamps(content string, offSet float64) []ParsedChar {
+	// in milliseconds
+	speed := 50
+	var parsed []ParsedChar
+	for i, char := range content {
+		if char == '\n' || char == '\t' {
+			continue
+		}
+		parsed = append(parsed, ParsedChar{
+			Char:   char,
+			ShowAt: float64(i+1)*float64(speed) + offSet,
+		})
+	}
+
+	return parsed
+}
+
+func ChunkedGetRunesTimestamps(content []string, chunkSize int) [][]ParsedChar {
+	var runes [][]ParsedChar
+	chunked := Chunkify(content, chunkSize)
+
+	var offSet float64
+	for _, chunk := range chunked {
+		timestamps := GetRunesTimestamps(strings.Join(chunk, ""), offSet)
+		offSet = timestamps[len(timestamps)-1].ShowAt + IdleTimeMilliseconds
+		runes = append(runes, timestamps)
+	}
+
+	return runes
+}
+
+func ContentWrap(dc *gg.Context, content string, maxWidth float64) []string {
+	runes := []rune(content)
+	var lines []string
+	var currentLine []rune
+	for _, r := range runes {
+		currentLine = append(currentLine, r)
+		width, _ := dc.MeasureString(string(currentLine))
+		if width > maxWidth {
+			currentLine = currentLine[:len(currentLine)-1]
+			lines = append(lines, string(currentLine))
+			currentLine = []rune{r}
+		}
+	}
+	if len(currentLine) > 0 {
+		lines = append(lines, string(currentLine))
+	}
+	return lines
+}
+
+var cachedFontFaces = make(map[string]map[float64]font.Face)
+
+func LoadFontFace(path string, size float64) font.Face {
+	if face, ok := cachedFontFaces[path][size]; ok {
+		return face
+	}
+
+	fontFace, err := gg.LoadFontFace(path, size)
+	if err != nil {
+		log.Panicf("failed to load font face from path %s: %v", path, err)
+	}
+
+	if cachedFontFaces[path] == nil {
+		cachedFontFaces[path] = make(map[float64]font.Face)
+	}
+	cachedFontFaces[path][size] = fontFace
+	return fontFace
+}
+
+var cachedImages = make(map[string]map[float64]image.Image)
+
+func LoadImage(path string, scale float64) image.Image {
+	if img, ok := cachedImages[path][scale]; ok {
 		return img
 	}
 
@@ -112,14 +326,26 @@ func LoadImage(path string) image.Image {
 	if err != nil {
 		log.Panicf("failed to load image from path %s: %v", path, err)
 	}
-	cachedImages[path] = img
+	if cachedImages[path] == nil {
+		cachedImages[path] = make(map[float64]image.Image)
+	}
+
+	scale = max(0, scale)
+	if scale != 1 {
+		w := int(float64(img.Bounds().Dx()) * scale)
+		h := int(float64(img.Bounds().Dy()) * scale)
+		resizedImg := imaging.Resize(img, w, h, imaging.NearestNeighbor)
+		img = resizedImg
+	}
+
+	cachedImages[path][scale] = img
 	return img
 }
 
-var cachedGifs = make(map[string]*gif.GIF)
+var cachedGifs = make(map[string]map[float64]*gif.GIF)
 
-func LoadGif(path string) *gif.GIF {
-	if g, ok := cachedGifs[path]; ok {
+func LoadGif(path string, scale float64) *gif.GIF {
+	if g, ok := cachedGifs[path][scale]; ok {
 		return g
 	}
 	file, err := os.Open(path)
@@ -128,12 +354,46 @@ func LoadGif(path string) *gif.GIF {
 	}
 	defer file.Close()
 
-	g, err := gif.DecodeAll(file)
+	if cachedGifs[path] == nil {
+		cachedGifs[path] = make(map[float64]*gif.GIF)
+	}
+
+	if scale == 1 {
+		g, err := gif.DecodeAll(file)
+		if err != nil {
+			log.Panicf("failed to decode gif from path %s: %v", path, err)
+		}
+		if cachedGifs[path] == nil {
+			cachedGifs[path] = make(map[float64]*gif.GIF)
+		}
+		cachedGifs[path][scale] = g
+		return g
+	}
+
+	oldGif, err := gif.DecodeAll(file)
 	if err != nil {
 		log.Panicf("failed to decode gif from path %s: %v", path, err)
 	}
-	cachedGifs[path] = g
-	return g
+
+	newGif := &gif.GIF{
+		Delay:           oldGif.Delay,
+		LoopCount:       oldGif.LoopCount,
+		Disposal:        oldGif.Disposal,
+		Config:          oldGif.Config,
+		BackgroundIndex: oldGif.BackgroundIndex,
+	}
+	for _, frame := range oldGif.Image {
+		w := int(float64(frame.Bounds().Dx()) * scale)
+		h := int(float64(frame.Bounds().Dy()) * scale)
+
+		resizedImage := imaging.Resize(frame, w, h, imaging.NearestNeighbor)
+		newFrame := image.NewPaletted(resizedImage.Bounds(), frame.Palette)
+		draw.Draw(newFrame, newFrame.Bounds(), resizedImage, image.Point{}, draw.Over)
+		newGif.Image = append(newGif.Image, newFrame)
+	}
+
+	cachedGifs[path][scale] = newGif
+	return newGif
 }
 
 type AudioInput struct {
