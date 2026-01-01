@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"image/draw"
 	"image/gif"
+	"image/png"
 	"log"
 	"math"
 	"os"
@@ -156,8 +157,15 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 					dc.DrawString(line, 36, 300+float64(i)*30)
 				}
 
-				if err := dc.SavePNG(fmt.Sprintf("frames/frame-%d.png", frameIdx)); err != nil {
-					log.Panicf("failed to save dialog frame %d: %v", frameIdx, err)
+				f, err := os.Create(fmt.Sprintf("frames/frame-%d.png", frameIdx))
+				if err != nil {
+					log.Panicf("error create file: %v", err)
+				}
+				defer f.Close()
+
+				encoder := png.Encoder{CompressionLevel: png.NoCompression}
+				if err := encoder.Encode(f, dc.Image()); err != nil {
+					log.Panicf("error encode png: %v", err)
 				}
 			})
 
@@ -199,8 +207,16 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 				for i, line := range wrapped {
 					dc.DrawString(line, 36, 300+float64(i)*30)
 				}
-				if err := dc.SavePNG(fmt.Sprintf("frames/frame-%d.png", frameIdx)); err != nil {
-					log.Panicf("failed to save idle dialog frame %d: %v", frameIdx, err)
+
+				f, err := os.Create(fmt.Sprintf("frames/frame-%d.png", frameIdx))
+				if err != nil {
+					log.Panicf("error create file: %v", err)
+				}
+				defer f.Close()
+
+				encoder := png.Encoder{CompressionLevel: png.NoCompression}
+				if err := encoder.Encode(f, dc.Image()); err != nil {
+					log.Panicf("error encode png: %v", err)
 				}
 			})
 
