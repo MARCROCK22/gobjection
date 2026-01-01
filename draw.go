@@ -12,10 +12,12 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/disintegration/imaging"
 	"github.com/fogleman/gg"
 	"github.com/gofrs/uuid/v5"
+	"github.com/golang/freetype/truetype"
 	"golang.org/x/image/font"
 )
 
@@ -65,7 +67,6 @@ func (v *Video) DrawFrame(frame DrawFrame, offsetFramesIndex int) {
 }
 
 func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
-	fmt.Printf("frame.framesNeeded: %v\n", frame.framesNeeded)
 	idx := offsetFramesIndex
 	var backgrund image.Image
 	var backgrundBench image.Image
@@ -93,9 +94,8 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 	default:
 		log.Panicf("unknown character name: %s", frame.Data.CharacterName)
 	}
-
 	textbox := LoadImage("assets/textbox/mainbox.png", 2)
-	fmt.Printf("len(frame.ChunkedParsedChar): %v\n", len(frame.ChunkedParsedChar))
+
 	var timeElapsed float64
 	for _, chunk := range frame.ChunkedParsedChar {
 		var fullChunkContent strings.Builder
@@ -104,42 +104,57 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 		}
 		var currentContent strings.Builder
 
+		fontBytes := LoadFontBytes("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf")
+		parsedFont, err := truetype.Parse(fontBytes)
+		if err != nil {
+			log.Panicf("failed to parse font: %v", err)
+		}
+
+		var wg sync.WaitGroup
 		for ; ; idx++ {
 			currentContent.Reset()
-
 			parsedChars := GetParsedCharsFromElapsedTime(chunk, timeElapsed)
 			for _, char := range parsedChars {
 				currentContent.WriteRune(char.Char)
 			}
 
-			dc := gg.NewContext(512, 384)
-			dc.SetFontFace(
-				LoadFontFace("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf", 30),
-			)
-			wrapped := ContentWrap(dc, currentContent.String(), 440)
+			frameIdx := idx
+			currentContentStr := currentContent.String()
+			frameTimeElapsed := timeElapsed
 
-			dc.DrawImage(backgrund, 0, 0)
-			frame, ok := v.GetFrameFromElapsedTime(characterTalkingGif, timeElapsed, true)
-			if !ok {
-				log.Panicf("failed to get character frame at timeElapsed %f", timeElapsed)
-			}
+			wg.Go(func() {
+				dc := gg.NewContext(512, 384)
+				face := truetype.NewFace(parsedFont, &truetype.Options{
+					Size: 30,
+				})
+				dc.SetFontFace(
+					face,
+				)
+				wrapped := ContentWrap(dc, currentContentStr, 440)
 
-			dc.DrawImage(frame, 0, 0)
-			if center {
-				dc.DrawImageAnchored(backgrundBench, backgrund.Bounds().Dx()/2, 0, 0.5, 0)
-			} else {
-				dc.DrawImage(backgrundBench, 0, 0)
-			}
-			dc.DrawImage(textbox, 0, dc.Height()-textbox.Bounds().Dy())
+				dc.DrawImage(backgrund, 0, 0)
+				frame, ok := v.GetFrameFromElapsedTime(characterTalkingGif, frameTimeElapsed, true)
+				if !ok {
+					log.Panicf("failed to get character frame at timeElapsed %f", frameTimeElapsed)
+				}
 
-			dc.SetColor(color.White)
-			for i, line := range wrapped {
-				dc.DrawString(line, 36, 300+float64(i)*30)
-			}
-			// dc.DrawString(strings.Join(wrapped, "\n"), 36, 300)
-			if err := dc.SavePNG(fmt.Sprintf("frames/frame-%d.png", idx)); err != nil {
-				log.Panicf("failed to save dialog frame %d: %v", idx, err)
-			}
+				dc.DrawImage(frame, 0, 0)
+				if center {
+					dc.DrawImageAnchored(backgrundBench, backgrund.Bounds().Dx()/2, 0, 0.5, 0)
+				} else {
+					dc.DrawImage(backgrundBench, 0, 0)
+				}
+				dc.DrawImage(textbox, 0, dc.Height()-textbox.Bounds().Dy())
+
+				dc.SetColor(color.White)
+				for i, line := range wrapped {
+					dc.DrawString(line, 36, 300+float64(i)*30)
+				}
+
+				if err := dc.SavePNG(fmt.Sprintf("frames/frame-%d.png", frameIdx)); err != nil {
+					log.Panicf("failed to save dialog frame %d: %v", frameIdx, err)
+				}
+			})
 
 			timeElapsed += 1_000 / v.fps
 			if fullChunkContent.String() == currentContent.String() {
@@ -147,35 +162,45 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 			}
 		}
 
-		// Idle time after chunk
 		for i := 0; i < int(IdleTimeMilliseconds/(1_000/v.fps)); i++ {
-			dc := gg.NewContext(512, 384)
-			dc.SetFontFace(
-				LoadFontFace("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf", 30),
-			)
-			wrapped := ContentWrap(dc, currentContent.String(), 440)
-			dc.DrawImage(backgrund, 0, 0)
-			frame, ok := v.GetFrameFromElapsedTime(characterIdleGif, timeElapsed, true)
-			if !ok {
-				log.Panicf("failed to get character idle frame at timeElapsed %f", timeElapsed)
-			}
-			dc.DrawImage(frame, 0, 0)
-			if center {
-				dc.DrawImageAnchored(backgrundBench, backgrund.Bounds().Dx()/2, 0, 0.5, 0)
-			} else {
-				dc.DrawImage(backgrundBench, 0, 0)
-			}
-			dc.DrawImage(textbox, 0, dc.Height()-textbox.Bounds().Dy())
-			dc.SetColor(color.White)
-			for i, line := range wrapped {
-				dc.DrawString(line, 36, 300+float64(i)*30)
-			}
-			if err := dc.SavePNG(fmt.Sprintf("frames/frame-%d.png", idx)); err != nil {
-				log.Panicf("failed to save idle dialog frame %d: %v", idx, err)
-			}
+			frameIdx := idx
+			currentContentStr := fullChunkContent.String()
+			timeElapsedIdle := timeElapsed
+
+			wg.Go(func() {
+				dc := gg.NewContext(512, 384)
+				face := truetype.NewFace(parsedFont, &truetype.Options{
+					Size: 30,
+				})
+				dc.SetFontFace(
+					face,
+				)
+				wrapped := ContentWrap(dc, currentContentStr, 440)
+				dc.DrawImage(backgrund, 0, 0)
+				frame, ok := v.GetFrameFromElapsedTime(characterIdleGif, timeElapsedIdle, true)
+				if !ok {
+					log.Panicf("failed to get character idle frame at timeElapsed %f", timeElapsedIdle)
+				}
+				dc.DrawImage(frame, 0, 0)
+				if center {
+					dc.DrawImageAnchored(backgrundBench, backgrund.Bounds().Dx()/2, 0, 0.5, 0)
+				} else {
+					dc.DrawImage(backgrundBench, 0, 0)
+				}
+				dc.DrawImage(textbox, 0, dc.Height()-textbox.Bounds().Dy())
+				dc.SetColor(color.White)
+				for i, line := range wrapped {
+					dc.DrawString(line, 36, 300+float64(i)*30)
+				}
+				if err := dc.SavePNG(fmt.Sprintf("frames/frame-%d.png", frameIdx)); err != nil {
+					log.Panicf("failed to save idle dialog frame %d: %v", frameIdx, err)
+				}
+			})
+
 			timeElapsed += 1_000 / v.fps
 			idx++
 		}
+		wg.Wait()
 	}
 }
 
@@ -211,14 +236,11 @@ func (v *Video) CalculateDialogFrames(data Data) {
 	dialogTimeMs = float64(len(chunkedTimestamps)) * IdleTimeMilliseconds
 	dialogTimeMs += chunkedTimestamps[len(chunkedTimestamps)-1][len(chunkedTimestamps[len(chunkedTimestamps)-1])-1].ShowAt
 
-	for i := range chunkedTimestamps {
-		if i == 0 {
-			continue
-		}
+	for range chunkedTimestamps[1:] {
 		dialogTimeMs -= IdleTimeMilliseconds
 	}
 
-	framesNeeded := int(math.Ceil((dialogTimeMs / 1_000) * v.fps))
+	framesNeeded := int(math.Ceil((dialogTimeMs/1_000)*v.fps)) - len(chunkedTimestamps) + 1
 
 	v.frames = append(v.frames, DrawFrame{
 		Data:              data,
@@ -294,6 +316,20 @@ func ContentWrap(dc *gg.Context, content string, maxWidth float64) []string {
 		lines = append(lines, string(currentLine))
 	}
 	return lines
+}
+
+var cacheFontBytes = make(map[string][]byte)
+
+func LoadFontBytes(path string) []byte {
+	if data, ok := cacheFontBytes[path]; ok {
+		return data
+	}
+	fontBytes, err := os.ReadFile(path)
+	if err != nil {
+		log.Panicf("failed to read font file from path %s: %v", path, err)
+	}
+	cacheFontBytes[path] = fontBytes
+	return fontBytes
 }
 
 var cachedFontFaces = make(map[string]map[float64]font.Face)

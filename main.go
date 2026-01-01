@@ -1,6 +1,10 @@
 package main
 
-import "os"
+import (
+	"log"
+	"os"
+	"time"
+)
 
 func main() {
 	files, err := os.ReadDir("frames")
@@ -23,13 +27,22 @@ func main() {
 			{
 				Kind:          "dialog",
 				Name:          "psvm",
-				Content:       "hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa ",
-				CharacterName: "phoenix",
+				Content:       "hola pues pe cahola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa ",
+				CharacterName: "klavier",
 			},
 		},
 	})
 
+	start := time.Now()
 	video.PreCalculate()
+	elapsed := time.Since(start)
+	log.Printf("pre-calculation done in %s", elapsed)
+	start = time.Now()
 	video.Draw()
-	video.Save("output.mp4")
+	elapsed = time.Since(start)
+	log.Printf("drawing done in %s", elapsed)
+	// start = time.Now()
+	// video.Save("output.mp4")
+	// elapsed = time.Since(start)
+	// log.Printf("video saved in %s", elapsed)
 }
