@@ -75,7 +75,7 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 	var characterTalkingGif *gif.GIF
 	var characterIdleGif *gif.GIF
 	var center bool
-	_ = characterIdleGif
+
 	switch frame.Data.CharacterName {
 	case "phoenix":
 		backgrund = LoadImage("assets/bg/bg_left.png", 2)
