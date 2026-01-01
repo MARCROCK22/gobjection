@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 
@@ -96,6 +97,15 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 	}
 	textbox := LoadImage("assets/textbox/mainbox.png", 2)
 
+	maxWorkers := runtime.NumCPU()
+	sem := make(chan struct{}, maxWorkers)
+
+	fontBytes := LoadFontBytes("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf")
+	parsedFont, err := truetype.Parse(fontBytes)
+	if err != nil {
+		log.Panicf("failed to parse font: %v", err)
+	}
+
 	var timeElapsed float64
 	for _, chunk := range frame.ChunkedParsedChar {
 		var fullChunkContent strings.Builder
@@ -103,13 +113,6 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 			fullChunkContent.WriteRune(char.Char)
 		}
 		var currentContent strings.Builder
-
-		fontBytes := LoadFontBytes("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf")
-		parsedFont, err := truetype.Parse(fontBytes)
-		if err != nil {
-			log.Panicf("failed to parse font: %v", err)
-		}
-
 		var wg sync.WaitGroup
 		for ; ; idx++ {
 			currentContent.Reset()
@@ -123,6 +126,8 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 			frameTimeElapsed := timeElapsed
 
 			wg.Go(func() {
+				sem <- struct{}{}
+				defer func() { <-sem }()
 				dc := gg.NewContext(512, 384)
 				face := truetype.NewFace(parsedFont, &truetype.Options{
 					Size: 30,
@@ -168,6 +173,8 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 			timeElapsedIdle := timeElapsed
 
 			wg.Go(func() {
+				sem <- struct{}{}
+				defer func() { <-sem }()
 				dc := gg.NewContext(512, 384)
 				face := truetype.NewFace(parsedFont, &truetype.Options{
 					Size: 30,
