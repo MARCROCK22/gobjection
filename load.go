@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/disintegration/imaging"
@@ -140,7 +141,7 @@ func (v *Video) Save(outputPath string) {
 	framePattern := filepath.ToSlash(filepath.Join(framesDir, "frame-%d.png"))
 
 	filterScriptFile := "ffmpeg_filter_script.txt"
-	framerate := "18"
+	framerate := strconv.FormatFloat(v.fps, 'f', -1, 64)
 
 	audios := []AudioInput{
 		{"assets/sound/sfx-guitar.mp3", 0},

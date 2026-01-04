@@ -319,7 +319,6 @@ func (v *Video) CalculateAnimationFrames(data Data) {
 	}
 
 	framesNeeded := int(math.Ceil((float64(totalDurationMs) / 1_000) * v.fps))
-	fmt.Printf("framesNeeded: %v\n", framesNeeded)
 	v.frames = append(v.frames, DrawFrame{
 		Data:         data,
 		framesNeeded: framesNeeded,
