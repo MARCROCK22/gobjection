@@ -24,11 +24,18 @@ func main() {
 
 	video := NewVideo(VideoOptions{
 		[]Data{
+			// {
+			// 	Kind:          "dialog",
+			// 	Name:          "psvm",
+			// 	Content:       "hola pues pe cahola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa ",
+			// 	CharacterName: "klavier",
+			// },
 			{
-				Kind:          "dialog",
+				Kind:          "animation",
 				Name:          "psvm",
 				Content:       "hola pues pe cahola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa ",
 				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
 			},
 		},
 	})
@@ -41,8 +48,8 @@ func main() {
 	video.Draw()
 	elapsed = time.Since(start)
 	log.Printf("drawing done in %s", elapsed)
-	// start = time.Now()
-	// video.Save("output.mp4")
-	// elapsed = time.Since(start)
-	// log.Printf("video saved in %s", elapsed)
+	start = time.Now()
+	video.Save("output.mp4")
+	elapsed = time.Since(start)
+	log.Printf("video saved in %s", elapsed)
 }
