@@ -7,7 +7,6 @@ import (
 	"image/gif"
 	"image/png"
 	"log"
-	"math"
 	"os"
 	"runtime"
 	"strings"
@@ -49,20 +48,20 @@ func (v *Video) PreCalculate() {
 func (v *Video) Draw() {
 	var framesLength int
 	for _, frame := range v.frames {
-		v.DrawFrame(frame, framesLength)
-		framesLength += frame.framesNeeded
+		framesLength += v.DrawFrame(frame, framesLength)
 	}
 }
 
-func (v *Video) DrawFrame(frame DrawFrame, offsetFramesIndex int) {
+func (v *Video) DrawFrame(frame DrawFrame, offsetFramesIndex int) int {
 	switch frame.Data.Kind {
 	case "dialog":
-		v.DrawDialogFrame(frame, offsetFramesIndex)
+		return v.DrawDialogFrame(frame, offsetFramesIndex)
 	case "animation":
-		v.DrawAnimationFrame(frame, offsetFramesIndex)
+		return v.DrawAnimationFrame(frame, offsetFramesIndex)
 	default:
 		log.Panicf("unknown frame kind: %s", frame.Data.Kind)
 	}
+	return -1
 }
 
 func (v *Video) GetCommonFrameAssets(frame DrawFrame) (background image.Image, backgroundBench image.Image, characterTalkingGif *gif.GIF, characterIdleGif *gif.GIF, center bool) {
@@ -90,7 +89,7 @@ func (v *Video) GetCommonFrameAssets(frame DrawFrame) (background image.Image, b
 	return background, backgroundBench, characterTalkingGif, characterIdleGif, center
 }
 
-func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) {
+func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) int {
 	idx := offsetFramesIndex
 	var animationGif *gif.GIF
 	switch frame.Data.AnimationName {
@@ -106,17 +105,18 @@ func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) {
 	maxWorkers := runtime.NumCPU()
 	sem := make(chan struct{}, maxWorkers)
 	var timeElapsed float64
-	for range frame.framesNeeded {
+
+	for {
 		frameIdx := idx
 		timeElapsedFrame := timeElapsed
+		frame, ok := v.GetFrameFromElapsedTime(animationGif, timeElapsedFrame, false)
+		if !ok {
+			break
+		}
+
 		wg.Go(func() {
 			sem <- struct{}{}
 			defer func() { <-sem }()
-
-			frame, ok := v.GetFrameFromElapsedTime(animationGif, timeElapsedFrame, true)
-			if !ok {
-				log.Panicf("failed to get animation frame at timeElapsed %f", timeElapsedFrame)
-			}
 
 			dc := gg.NewContext(512, 384)
 			dc.DrawImage(background, 0, 0)
@@ -143,9 +143,11 @@ func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) {
 		idx++
 	}
 	wg.Wait()
+
+	return (idx - offsetFramesIndex)
 }
 
-func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
+func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) int {
 	idx := offsetFramesIndex
 	background, backgroundBench, characterTalkingGif, characterIdleGif, center := v.GetCommonFrameAssets(frame)
 
@@ -279,6 +281,8 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) {
 		}
 		wg.Wait()
 	}
+
+	return (idx - offsetFramesIndex)
 }
 
 func GetParsedCharsFromElapsedTime(parsed []ParsedChar, timeElapsed float64) []ParsedChar {
@@ -318,10 +322,8 @@ func (v *Video) CalculateAnimationFrames(data Data) {
 		totalDurationMs += delay * 10
 	}
 
-	framesNeeded := int(math.Ceil((float64(totalDurationMs) / 1_000) * v.fps))
 	v.frames = append(v.frames, DrawFrame{
-		Data:         data,
-		framesNeeded: framesNeeded,
+		Data: data,
 	})
 }
 
@@ -342,11 +344,8 @@ func (v *Video) CalculateDialogFrames(data Data) {
 		dialogTimeMs -= IdleTimeMilliseconds
 	}
 
-	framesNeeded := int(math.Ceil((dialogTimeMs/1_000)*v.fps)) - len(chunkedTimestamps) + 1
-
 	v.frames = append(v.frames, DrawFrame{
 		Data:              data,
-		framesNeeded:      framesNeeded,
 		ChunkedParsedChar: chunkedTimestamps,
 	})
 }

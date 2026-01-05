@@ -15,6 +15,5 @@ type Data struct {
 
 type DrawFrame struct {
 	ChunkedParsedChar [][]ParsedChar
-	framesNeeded      int
 	Data              Data
 }
