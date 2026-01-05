@@ -425,25 +425,26 @@ func (v *Video) GetFrameFromElapsedTime(gifToDraw *gif.GIF, timeElapsed float64,
 	}
 
 	if !loop {
-		cumulative := 0
+		var cumulative int
 		for i, frame := range gifToDraw.Image {
 			cumulative += gifToDraw.Delay[i] * 10
 			if int(timeElapsed) < cumulative {
 				return frame, true
 			}
-
 		}
 		return nil, false
 	}
-	totalDuration := 0
+
+	var totalDuration int
 	for _, delay := range gifToDraw.Delay {
 		totalDuration += delay * 10
 	}
 	if totalDuration == 0 {
 		return nil, false
 	}
+
 	effectiveTime := int(timeElapsed) % totalDuration
-	cumulative := 0
+	var cumulative int
 	for i, delay := range gifToDraw.Delay {
 		cumulative += delay * 10
 		if cumulative >= effectiveTime {
