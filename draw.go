@@ -100,9 +100,15 @@ func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) int {
 	var animationGif *gif.GIF
 	switch frame.Data.AnimationName {
 	case "klavier-guitar":
-		animationGif = LoadGif("assets/characters/klavier/klavier-guitars.gif", 2)
+		animationGif = LoadGif(GetGifPathFromName(frame.Data.AnimationName), 2)
 		v.audios = append(v.audios, AudioInput{
 			Path:     "assets/sound/sfx-guitar.mp3",
+			OffsetMs: int(float64(idx) * 1_000 / v.fps),
+		})
+	case "phoenix-deskslam":
+		animationGif = LoadGif(GetGifPathFromName(frame.Data.AnimationName), 2)
+		v.audios = append(v.audios, AudioInput{
+			Path:     "assets/sound/sfx-deskslam.wav",
 			OffsetMs: int(float64(idx) * 1_000 / v.fps),
 		})
 	default:
@@ -317,14 +323,7 @@ func (v *Video) CalculateData(data Data) {
 }
 
 func (v *Video) CalculateAnimationFrames(data Data) {
-	var gifPath string
-	switch data.AnimationName {
-	case "klavier-guitar":
-		gifPath = "assets/characters/klavier/klavier-guitars.gif"
-	default:
-		log.Panicf("unknown animation name: %s", data.AnimationName)
-	}
-
+	gifPath := GetGifPathFromName(data.AnimationName)
 	animationGif := LoadGif(gifPath, 2)
 	totalDurationMs := 0
 
