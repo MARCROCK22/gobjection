@@ -25,6 +25,12 @@ type Video struct {
 	idx     int
 	frames  []DrawFrame
 	fps     float64
+	audios  []AudioInput
+}
+
+type AudioInput struct {
+	Path     string
+	OffsetMs int
 }
 
 func NewVideo(videoOptions VideoOptions) *Video {
@@ -95,6 +101,10 @@ func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) int {
 	switch frame.Data.AnimationName {
 	case "klavier-guitar":
 		animationGif = LoadGif("assets/characters/klavier/klavier-guitars.gif", 2)
+		v.audios = append(v.audios, AudioInput{
+			Path:     "assets/sound/sfx-guitar.mp3",
+			OffsetMs: int(float64(idx) * 1_000 / v.fps),
+		})
 	default:
 		log.Panicf("unknown animation name: %s", frame.Data.AnimationName)
 	}

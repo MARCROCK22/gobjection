@@ -131,11 +131,6 @@ func LoadGif(path string, scale float64) *gif.GIF {
 	return newGif
 }
 
-type AudioInput struct {
-	Path     string
-	OffsetMs int
-}
-
 func (v *Video) Save(outputPath string) {
 	framesDir := "frames"
 	framePattern := filepath.ToSlash(filepath.Join(framesDir, "frame-%d.png"))
@@ -143,11 +138,6 @@ func (v *Video) Save(outputPath string) {
 	filterScriptFile := "ffmpeg_filter_script.txt"
 	framerate := strconv.FormatFloat(v.fps, 'f', -1, 64)
 
-	audios := []AudioInput{
-		{"assets/sound/sfx-guitar.mp3", 0},
-	}
-
-	// 1. ARGUMENTOS BASE
 	args := []string{
 		"-y",
 		"-framerate", framerate,
@@ -157,7 +147,7 @@ func (v *Video) Save(outputPath string) {
 	var filterBuilder strings.Builder
 	var audioTags []string
 
-	for i, audio := range audios {
+	for i, audio := range v.audios {
 		cleanPath := filepath.ToSlash(audio.Path)
 
 		args = append(args, "-i", cleanPath)
@@ -166,7 +156,6 @@ func (v *Video) Save(outputPath string) {
 		outTag := fmt.Sprintf("a%d", i)
 		audioTags = append(audioTags, outTag)
 
-		// Escribimos el script. Usamos \n, que funciona en Windows y Linux para FFmpeg.
 		line := fmt.Sprintf("[%d:a]adelay=%d|%d[%s];\n", inputIndex, audio.OffsetMs, audio.OffsetMs, outTag)
 		filterBuilder.WriteString(line)
 	}
@@ -174,7 +163,7 @@ func (v *Video) Save(outputPath string) {
 	for _, tag := range audioTags {
 		fmt.Fprintf(&filterBuilder, "[%s]", tag)
 	}
-	fmt.Fprintf(&filterBuilder, "amix=inputs=%d:dropout_transition=0:normalize=0[outa]", len(audios))
+	fmt.Fprintf(&filterBuilder, "amix=inputs=%d:dropout_transition=0:normalize=0[outa]", len(v.audios))
 
 	if err := os.WriteFile(filterScriptFile, []byte(filterBuilder.String()), 0644); err != nil {
 		panic(err)

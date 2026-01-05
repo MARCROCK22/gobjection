@@ -25,28 +25,235 @@ func main() {
 	video := NewVideo(VideoOptions{
 		[]Data{
 			{
-				Kind:          "dialog",
-				Name:          "psvm",
-				Content:       "hola pues pe cahola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa ",
-				CharacterName: "klavier",
-			},
-			{
 				Kind:          "animation",
 				Name:          "psvm",
-				Content:       "hola pues pe cahola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa ",
 				CharacterName: "klavier",
 				AnimationName: "klavier-guitar",
 			}, {
 				Kind:          "animation",
 				Name:          "psvm",
-				Content:       "hola pues pe cahola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa ",
 				CharacterName: "klavier",
 				AnimationName: "klavier-guitar",
 			}, {
-				Kind:          "dialog",
+				Kind:          "animation",
 				Name:          "psvm",
-				Content:       "hola pues pe cahola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa hola pues pe causa ",
 				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
+			}, {
+				Kind:          "animation",
+				Name:          "psvm",
+				CharacterName: "klavier",
+				AnimationName: "klavier-guitar",
 			},
 		},
 	})
