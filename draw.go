@@ -98,21 +98,14 @@ func (v *Video) GetCommonFrameAssets(frame DrawFrame) (background image.Image, b
 func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) int {
 	idx := offsetFramesIndex
 	var animationGif *gif.GIF
-	switch frame.Data.AnimationName {
-	case "klavier-guitar":
-		animationGif = LoadGif(GetGifPathFromName(frame.Data.AnimationName), 2)
+
+	gifPath, soundPath := GetGifPathAndSoundFromName(frame.Data.AnimationName)
+	animationGif = LoadGif(gifPath, 2)
+	if soundPath != "" {
 		v.audios = append(v.audios, AudioInput{
-			Path:     "assets/sound/sfx-guitar.mp3",
+			Path:     soundPath,
 			OffsetMs: int(float64(idx) * 1_000 / v.fps),
 		})
-	case "phoenix-deskslam":
-		animationGif = LoadGif(GetGifPathFromName(frame.Data.AnimationName), 2)
-		v.audios = append(v.audios, AudioInput{
-			Path:     "assets/sound/sfx-deskslam.wav",
-			OffsetMs: int(float64(idx) * 1_000 / v.fps),
-		})
-	default:
-		log.Panicf("unknown animation name: %s", frame.Data.AnimationName)
 	}
 
 	background, backgroundBench, _, _, center := v.GetCommonFrameAssets(frame)
@@ -323,7 +316,7 @@ func (v *Video) CalculateData(data Data) {
 }
 
 func (v *Video) CalculateAnimationFrames(data Data) {
-	gifPath := GetGifPathFromName(data.AnimationName)
+	gifPath, _ := GetGifPathAndSoundFromName(data.AnimationName)
 	animationGif := LoadGif(gifPath, 2)
 	totalDurationMs := 0
 

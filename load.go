@@ -192,13 +192,13 @@ func (v *Video) Save(outputPath string) {
 	fmt.Println("¡Éxito! Video renderizado.")
 }
 
-func GetGifPathFromName(name string) string {
+func GetGifPathAndSoundFromName(name string) (string, string) {
 	switch name {
 	case "phoenix-deskslam":
-		return "assets/characters/phoenix/phoenix-deskslam.gif"
+		return "assets/characters/phoenix/phoenix-deskslam.gif", "assets/sound/sfx-deskslam.wav"
 	case "klavier-guitar":
-		return "assets/characters/klavier/klavier-guitars.gif"
+		return "assets/characters/klavier/klavier-guitars.gif", "assets/sound/sfx-guitar.mp3"
 	}
 	log.Panicf("unknown gif name: %s", name)
-	return ""
+	return "", ""
 }
