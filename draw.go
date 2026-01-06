@@ -11,6 +11,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/fogleman/gg"
 	"github.com/gofrs/uuid/v5"
@@ -31,6 +32,7 @@ type Video struct {
 type AudioInput struct {
 	Path     string
 	OffsetMs int
+	Duration time.Duration
 }
 
 func NewVideo(videoOptions VideoOptions) *Video {
@@ -74,8 +76,8 @@ func (v *Video) GetCommonFrameAssets(frame DrawFrame) (background image.Image, b
 	switch frame.Data.CharacterName {
 	case "phoenix":
 		background = LoadImage("assets/bg/bg_left.png", 2)
-		characterTalkingGif = LoadGif("assets/characters/phoenix/phoenix-coffee-talk.gif", 2)
-		characterIdleGif = LoadGif("assets/characters/phoenix/phoenix-coffee-idle.gif", 2)
+		characterTalkingGif = LoadGif("assets/characters/phoenix/phoenix-normal-talk.gif", 2)
+		characterIdleGif = LoadGif("assets/characters/phoenix/phoenix-normal-idle.gif", 2)
 		backgroundBench = LoadImage("assets/fg/aj_bench_left.png", 2)
 	case "maya":
 		background = LoadImage("assets/bg/bg_center.png", 2)
@@ -177,6 +179,14 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) int {
 		for _, char := range chunk {
 			fullChunkContent.WriteRune(char.Char)
 		}
+
+		for i := 1; i < len(chunk); i += 2 {
+			v.audios = append(v.audios, AudioInput{
+				Path:     fmt.Sprintf("assets/sound/sfx-blip%s.wav", GetGenderFromCharacterName(frame.Data.CharacterName)),
+				OffsetMs: int(float64(idx)*1_000/v.fps) + i*50,
+			})
+		}
+
 		var currentContent strings.Builder
 		var wg sync.WaitGroup
 		for ; ; idx++ {

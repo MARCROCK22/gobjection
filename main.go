@@ -30,80 +30,9 @@ func main() {
 				CharacterName: "phoenix",
 				AnimationName: "phoenix-deskslam",
 			}, {
-				Kind:          "animation",
-				Name:          "psvm",
+				Kind:          "dialog",
 				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
-			}, {
-				Kind:          "animation",
-				Name:          "psvm",
-				CharacterName: "phoenix",
-				AnimationName: "phoenix-deskslam",
+				Content:       "pero somo loco",
 			},
 		},
 	})

@@ -17,6 +17,28 @@ import (
 	"golang.org/x/image/font"
 )
 
+func GetGifPathAndSoundFromName(name string) (string, string) {
+	switch name {
+	case "phoenix-deskslam":
+		return "assets/characters/phoenix/phoenix-deskslam.gif", "assets/sound/sfx-deskslam.wav"
+	case "klavier-guitar":
+		return "assets/characters/klavier/klavier-guitars.gif", "assets/sound/sfx-guitar.mp3"
+	}
+	log.Panicf("unknown gif name: %s", name)
+	return "", ""
+}
+
+func GetGenderFromCharacterName(name string) string {
+	switch name {
+	case "phoenix", "klavier":
+		return "male"
+	case "maya", "franziska":
+		return "female"
+	}
+	log.Panicf("unknown character name: %s", name)
+	return ""
+}
+
 var cacheFontBytes = make(map[string][]byte)
 
 func LoadFontBytes(path string) []byte {
@@ -131,6 +153,7 @@ func LoadGif(path string, scale float64) *gif.GIF {
 	return newGif
 }
 
+// this function was made with love by gemini
 func (v *Video) Save(outputPath string) {
 	framesDir := "frames"
 	framePattern := filepath.ToSlash(filepath.Join(framesDir, "frame-%d.png"))
@@ -150,13 +173,29 @@ func (v *Video) Save(outputPath string) {
 	for i, audio := range v.audios {
 		cleanPath := filepath.ToSlash(audio.Path)
 
+		if audio.Duration > 0 {
+			args = append(args, "-stream_loop", "-1")
+		}
+
 		args = append(args, "-i", cleanPath)
 
 		inputIndex := i + 1
+
+		currentNode := fmt.Sprintf("%d:a", inputIndex)
+
+		if audio.Duration > 0 {
+			trimmedTag := fmt.Sprintf("trim%d", i)
+			durationSec := audio.Duration.Seconds()
+
+			filterBuilder.WriteString(fmt.Sprintf("[%s]atrim=duration=%f[%s];\n", currentNode, durationSec, trimmedTag))
+
+			currentNode = trimmedTag
+		}
+
 		outTag := fmt.Sprintf("a%d", i)
 		audioTags = append(audioTags, outTag)
 
-		line := fmt.Sprintf("[%d:a]adelay=%d|%d[%s];\n", inputIndex, audio.OffsetMs, audio.OffsetMs, outTag)
+		line := fmt.Sprintf("[%s]adelay=%d|%d[%s];\n", currentNode, audio.OffsetMs, audio.OffsetMs, outTag)
 		filterBuilder.WriteString(line)
 	}
 
@@ -183,22 +222,10 @@ func (v *Video) Save(outputPath string) {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
-	fmt.Println("Ejecutando en OS:", os.Getenv("GOOS")) // Solo por curiosidad
 	if err := cmd.Run(); err != nil {
 		fmt.Printf("Error: Asegúrate de tener FFmpeg instalado y en el PATH.\n%v\n", err)
 		return
 	}
 
 	fmt.Println("¡Éxito! Video renderizado.")
-}
-
-func GetGifPathAndSoundFromName(name string) (string, string) {
-	switch name {
-	case "phoenix-deskslam":
-		return "assets/characters/phoenix/phoenix-deskslam.gif", "assets/sound/sfx-deskslam.wav"
-	case "klavier-guitar":
-		return "assets/characters/klavier/klavier-guitars.gif", "assets/sound/sfx-guitar.mp3"
-	}
-	log.Panicf("unknown gif name: %s", name)
-	return "", ""
 }
