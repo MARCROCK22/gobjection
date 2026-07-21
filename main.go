@@ -37,6 +37,7 @@ func main() {
 		},
 	})
 
+	fromStart := time.Now()
 	start := time.Now()
 	video.PreCalculate()
 	elapsed := time.Since(start)
@@ -49,4 +50,5 @@ func main() {
 	video.Save("output.mp4")
 	elapsed = time.Since(start)
 	log.Printf("video saved in %s", elapsed)
+	log.Printf("total time: %s", time.Since(fromStart))
 }

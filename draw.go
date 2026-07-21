@@ -14,16 +14,13 @@ import (
 	"time"
 
 	"github.com/fogleman/gg"
-	"github.com/gofrs/uuid/v5"
 	"github.com/golang/freetype/truetype"
 )
 
 const IdleTimeMilliseconds = 2_000
 
 type Video struct {
-	id      string
 	options VideoOptions
-	idx     int
 	frames  []DrawFrame
 	fps     float64
 	audios  []AudioInput
@@ -36,12 +33,7 @@ type AudioInput struct {
 }
 
 func NewVideo(videoOptions VideoOptions) *Video {
-	id, err := uuid.NewV4()
-	if err != nil {
-		log.Panicf("failed to generate uuid: %v", err)
-	}
 	return &Video{
-		id:      id.String(),
 		options: videoOptions,
 		fps:     18,
 	}
@@ -103,14 +95,12 @@ func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) int {
 
 	gifPath, soundPath := GetGifPathAndSoundFromName(frame.Data.AnimationName)
 	animationGif = LoadGif(gifPath, 2)
-	if soundPath != "" {
-		v.audios = append(v.audios, AudioInput{
-			Path:     soundPath,
-			OffsetMs: int(float64(idx) * 1_000 / v.fps),
-		})
-	}
+	v.audios = append(v.audios, AudioInput{
+		Path:     soundPath,
+		OffsetMs: int(float64(idx) * 1_000 / v.fps),
+	})
 
-	background, backgroundBench, _, _, center := v.GetCommonFrameAssets(frame)
+	background, bench, _, _, center := v.GetCommonFrameAssets(frame)
 
 	var wg sync.WaitGroup
 	maxWorkers := runtime.NumCPU()
@@ -133,21 +123,12 @@ func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) int {
 			dc.DrawImage(background, 0, 0)
 			dc.DrawImage(frame, 0, 0)
 			if center {
-				dc.DrawImageAnchored(backgroundBench, background.Bounds().Dx()/2, 0, 0.5, 0)
+				dc.DrawImageAnchored(bench, background.Bounds().Dx()/2, 0, 0.5, 0)
 			} else {
-				dc.DrawImage(backgroundBench, 0, 0)
+				dc.DrawImage(bench, 0, 0)
 			}
 
-			f, err := os.Create(fmt.Sprintf("frames/frame-%d.png", frameIdx))
-			if err != nil {
-				log.Panicf("error create file: %v", err)
-			}
-			defer f.Close()
-
-			encoder := png.Encoder{CompressionLevel: png.NoCompression}
-			if err := encoder.Encode(f, dc.Image()); err != nil {
-				log.Panicf("error encode png: %v", err)
-			}
+			saveFramePNG(dc, frameIdx)
 		})
 
 		timeElapsed += 1_000 / v.fps
@@ -160,7 +141,7 @@ func (v *Video) DrawAnimationFrame(frame DrawFrame, offsetFramesIndex int) int {
 
 func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) int {
 	idx := offsetFramesIndex
-	background, backgroundBench, characterTalkingGif, characterIdleGif, center := v.GetCommonFrameAssets(frame)
+	background, bench, characterTalkingGif, characterIdleGif, center := v.GetCommonFrameAssets(frame)
 
 	textbox := LoadImage("assets/textbox/mainbox.png", 2)
 
@@ -203,43 +184,17 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) int {
 			wg.Go(func() {
 				sem <- struct{}{}
 				defer func() { <-sem }()
-				frame, ok := v.GetFrameFromElapsedTime(characterTalkingGif, frameTimeElapsed, true)
-				if !ok {
-					log.Panicf("failed to get character frame at timeElapsed %f", frameTimeElapsed)
-				}
-
-				dc := gg.NewContext(512, 384)
-				face := truetype.NewFace(parsedFont, &truetype.Options{
-					Size: 30,
-				})
-				dc.SetFontFace(
-					face,
+				v.renderDialogFrame(
+					background,
+					bench,
+					textbox,
+					center,
+					parsedFont,
+					characterTalkingGif,
+					frameTimeElapsed,
+					strings.Split(currentContentStr, "\n"),
+					frameIdx,
 				)
-				wrapped := ContentWrap(dc, currentContentStr, 440)
-				dc.DrawImage(background, 0, 0)
-				dc.DrawImage(frame, 0, 0)
-				if center {
-					dc.DrawImageAnchored(backgroundBench, background.Bounds().Dx()/2, 0, 0.5, 0)
-				} else {
-					dc.DrawImage(backgroundBench, 0, 0)
-				}
-				dc.DrawImage(textbox, 0, dc.Height()-textbox.Bounds().Dy())
-
-				dc.SetColor(color.White)
-				for i, line := range wrapped {
-					dc.DrawString(line, 36, 300+float64(i)*30)
-				}
-
-				f, err := os.Create(fmt.Sprintf("frames/frame-%d.png", frameIdx))
-				if err != nil {
-					log.Panicf("error create file: %v", err)
-				}
-				defer f.Close()
-
-				encoder := png.Encoder{CompressionLevel: png.NoCompression}
-				if err := encoder.Encode(f, dc.Image()); err != nil {
-					log.Panicf("error encode png: %v", err)
-				}
 			})
 
 			timeElapsed += 1_000 / v.fps
@@ -256,43 +211,17 @@ func (v *Video) DrawDialogFrame(frame DrawFrame, offsetFramesIndex int) int {
 			wg.Go(func() {
 				sem <- struct{}{}
 				defer func() { <-sem }()
-				frame, ok := v.GetFrameFromElapsedTime(characterIdleGif, timeElapsedIdle, true)
-				if !ok {
-					log.Panicf("failed to get character idle frame at timeElapsed %f", timeElapsedIdle)
-				}
-
-				dc := gg.NewContext(512, 384)
-				face := truetype.NewFace(parsedFont, &truetype.Options{
-					Size: 30,
-				})
-				dc.SetFontFace(
-					face,
+				v.renderDialogFrame(
+					background,
+					bench,
+					textbox,
+					center,
+					parsedFont,
+					characterIdleGif,
+					timeElapsedIdle,
+					strings.Split(currentContentStr, "\n"),
+					frameIdx,
 				)
-
-				wrapped := ContentWrap(dc, currentContentStr, 440)
-				dc.DrawImage(background, 0, 0)
-				dc.DrawImage(frame, 0, 0)
-				if center {
-					dc.DrawImageAnchored(backgroundBench, background.Bounds().Dx()/2, 0, 0.5, 0)
-				} else {
-					dc.DrawImage(backgroundBench, 0, 0)
-				}
-				dc.DrawImage(textbox, 0, dc.Height()-textbox.Bounds().Dy())
-				dc.SetColor(color.White)
-				for i, line := range wrapped {
-					dc.DrawString(line, 36, 300+float64(i)*30)
-				}
-
-				f, err := os.Create(fmt.Sprintf("frames/frame-%d.png", frameIdx))
-				if err != nil {
-					log.Panicf("error create file: %v", err)
-				}
-				defer f.Close()
-
-				encoder := png.Encoder{CompressionLevel: png.NoCompression}
-				if err := encoder.Encode(f, dc.Image()); err != nil {
-					log.Panicf("error encode png: %v", err)
-				}
 			})
 
 			timeElapsed += 1_000 / v.fps
@@ -328,7 +257,7 @@ func (v *Video) CalculateData(data Data) {
 func (v *Video) CalculateAnimationFrames(data Data) {
 	gifPath, _ := GetGifPathAndSoundFromName(data.AnimationName)
 	animationGif := LoadGif(gifPath, 2)
-	totalDurationMs := 0
+	var totalDurationMs int
 
 	for _, delay := range animationGif.Delay {
 		totalDurationMs += delay * 10
@@ -464,4 +393,38 @@ func (v *Video) GetFrameFromElapsedTime(gifToDraw *gif.GIF, timeElapsed float64,
 		}
 	}
 	return gifToDraw.Image[0], true
+}
+
+func saveFramePNG(dc *gg.Context, frameIdx int) {
+	f, err := os.Create(fmt.Sprintf("frames/frame-%d.png", frameIdx))
+	if err != nil {
+		log.Panicf("error create file: %v", err)
+	}
+	defer f.Close()
+	encoder := png.Encoder{CompressionLevel: png.NoCompression}
+	if err := encoder.Encode(f, dc.Image()); err != nil {
+		log.Panicf("error encode png: %v", err)
+	}
+}
+
+func (v *Video) renderDialogFrame(background, bench, textbox image.Image, center bool, parsedFont *truetype.Font, charGif *gif.GIF, timeElapsed float64, wrapped []string, frameIdx int) {
+	charFrame, ok := v.GetFrameFromElapsedTime(charGif, timeElapsed, true)
+	if !ok {
+		log.Panicf("failed to get character frame at timeElapsed %f", timeElapsed)
+	}
+	dc := gg.NewContext(512, 384)
+	dc.SetFontFace(truetype.NewFace(parsedFont, &truetype.Options{Size: 30}))
+	dc.DrawImage(background, 0, 0)
+	dc.DrawImage(charFrame, 0, 0)
+	if center {
+		dc.DrawImageAnchored(bench, background.Bounds().Dx()/2, 0, 0.5, 0)
+	} else {
+		dc.DrawImage(bench, 0, 0)
+	}
+	dc.DrawImage(textbox, 0, dc.Height()-textbox.Bounds().Dy())
+	dc.SetColor(color.White)
+	for i, line := range wrapped {
+		dc.DrawString(line, 36, 300+float64(i)*30)
+	}
+	saveFramePNG(dc, frameIdx)
 }

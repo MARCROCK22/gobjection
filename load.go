@@ -120,9 +120,6 @@ func LoadGif(path string, scale float64) *gif.GIF {
 		if err != nil {
 			log.Panicf("failed to decode gif from path %s: %v", path, err)
 		}
-		if cachedGifs[path] == nil {
-			cachedGifs[path] = make(map[float64]*gif.GIF)
-		}
 		cachedGifs[path][scale] = g
 		return g
 	}
