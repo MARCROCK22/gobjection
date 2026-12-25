@@ -24,8 +24,8 @@ cd gobjection
 go run . guion.json salida.mp4
 ```
 
-Sin argumentos, lee `script.json` y crea `output.mp4`. Hay que ejecutarlo desde la carpeta
-del proyecto, porque ahí busca la carpeta `assets`.
+Si no indicas la salida, crea `output.mp4`. Hay que ejecutarlo desde la carpeta del proyecto,
+porque ahí busca la carpeta `assets`.
 
 ## Tu primer guion
 

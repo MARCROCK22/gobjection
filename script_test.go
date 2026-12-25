@@ -17,8 +17,23 @@ func writeScript(t *testing.T, text string) string {
 	return path
 }
 
-func TestDefaultScript(t *testing.T) {
-	options, err := readScript("script.json")
+func TestScriptOfTheReadme(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, after, _ := strings.Cut(string(readme), "```json")
+	text, _, found := strings.Cut(after, "```")
+	if !found {
+		t.Fatal("the README has no script")
+	}
+	project, err := filepath.Abs(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The script is meant to be in the folder of the project.
+	text = strings.ReplaceAll(text, `"assets/`, `"`+filepath.ToSlash(project)+`/assets/`)
+	options, err := readScript(writeScript(t, text))
 	if err != nil {
 		t.Fatal(err)
 	}

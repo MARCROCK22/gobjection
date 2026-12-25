@@ -12,8 +12,8 @@ import (
 
 func main() {
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "Uso: gobjection [guion.json] [salida.mp4]")
-		fmt.Fprintln(os.Stderr, "Por defecto son script.json y output.mp4. Las opciones del guion están en struct.go.")
+		fmt.Fprintln(os.Stderr, "Uso: gobjection guion.json [salida.mp4]")
+		fmt.Fprintln(os.Stderr, "La salida es output.mp4 si no se indica otra. Las opciones del guion están en struct.go.")
 		flag.PrintDefaults()
 	}
 	download := flag.Bool("download-model", false, "descarga el modelo que necesita auto_pose (unos 380 MB)")
@@ -25,14 +25,11 @@ func main() {
 		log.Printf("El modelo está listo en %s", modelFolder)
 		return
 	}
-	if flag.NArg() > 2 {
+	if flag.NArg() < 1 || flag.NArg() > 2 {
 		flag.Usage()
 		os.Exit(2)
 	}
-	scriptPath, outputPath := "script.json", "output.mp4"
-	if flag.NArg() > 0 {
-		scriptPath = flag.Arg(0)
-	}
+	scriptPath, outputPath := flag.Arg(0), "output.mp4"
 	if flag.NArg() > 1 {
 		outputPath = flag.Arg(1)
 	}
