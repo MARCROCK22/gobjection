@@ -3,13 +3,17 @@ package main
 import (
 	"hash/fnv"
 	"log"
+	"path"
 	"strings"
 	"sync"
 
 	"github.com/BurntSushi/toml"
 )
 
-const charactersFolder = "assets/characters"
+const (
+	charactersFolder       = "assets/characters"        // the ones of the games
+	customCharactersFolder = "assets/custom_characters" // any others; it may not exist
+)
 
 // Character is someone who can appear in a video.
 type Character struct {
@@ -45,14 +49,30 @@ func (p *Pose) idle() *Sprites {
 }
 
 var characterConfigs = sync.OnceValue(func() map[string]string {
+	return findCharacters(charactersFolder, customCharactersFolder)
+})
+
+// findCharacters returns the paths of the configs of the characters that there
+// are in some folders. Each one has its own subfolder.
+func findCharacters(folders ...string) map[string]string {
 	configs := make(map[string]string)
-	for name, path := range findFiles(charactersFolder, ".toml") {
-		if character, isConfig := strings.CutSuffix(name, "/config"); isConfig {
+	for _, folder := range folders {
+		if !exists(folder) {
+			continue
+		}
+		for name, path := range findFiles(folder, ".toml") {
+			character, isConfig := strings.CutSuffix(name, "/config")
+			if !isConfig {
+				continue
+			}
+			if other, ok := configs[character]; ok {
+				log.Panicf("there are two characters with the name %q: %s and %s", character, other, path)
+			}
 			configs[character] = path
 		}
 	}
 	return configs
-})
+}
 
 var loadCharacter = memoize(func(name string) *Character {
 	var config struct {
@@ -65,12 +85,12 @@ var loadCharacter = memoize(func(name string) *Character {
 			Negative []string `toml:"negative"`
 		} `toml:"sprites"`
 	}
-	path := choose("character", characterConfigs(), name)
-	if _, err := toml.DecodeFile(path, &config); err != nil {
-		log.Panicf("failed to read character from path %s: %v", path, err)
+	configPath := choose("character", characterConfigs(), name)
+	if _, err := toml.DecodeFile(configPath, &config); err != nil {
+		log.Panicf("failed to read character from path %s: %v", configPath, err)
 	}
 
-	gifs := findFiles(charactersFolder+"/"+name, ".gif")
+	gifs := findFiles(path.Dir(configPath), ".gif")
 	character := &Character{
 		Name:        config.DisplayName,
 		Location:    config.Location,

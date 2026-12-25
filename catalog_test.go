@@ -2,6 +2,9 @@ package main
 
 import (
 	"maps"
+	"os"
+	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -10,7 +13,7 @@ import (
 
 func TestEveryGifCanBeUsed(t *testing.T) {
 	var gifs []string
-	for name := range characterConfigs() {
+	for name, config := range characterConfigs() {
 		used := make(map[string]bool)
 		character := loadCharacter(name)
 		for _, pose := range character.Poses {
@@ -20,7 +23,7 @@ func TestEveryGifCanBeUsed(t *testing.T) {
 		for _, path := range character.Animations {
 			used[path] = true
 		}
-		for _, path := range findFiles(charactersFolder+"/"+name, ".gif") {
+		for _, path := range findFiles(path.Dir(config), ".gif") {
 			gifs = append(gifs, path)
 			if !used[path] {
 				t.Errorf("%s is not in any pose nor animation", path)
@@ -28,8 +31,9 @@ func TestEveryGifCanBeUsed(t *testing.T) {
 		}
 	}
 
-	if all := findFiles(charactersFolder, ".gif"); len(gifs) != len(all) {
-		t.Errorf("the characters have %d GIFs, but there are %d", len(gifs), len(all))
+	all := len(findFiles(charactersFolder, ".gif")) + len(findFiles(customCharactersFolder, ".gif"))
+	if len(gifs) != all {
+		t.Errorf("the characters have %d GIFs, but there are %d", len(gifs), all)
 	}
 	var wg sync.WaitGroup
 	paths := make(chan string)
@@ -47,6 +51,36 @@ func TestEveryGifCanBeUsed(t *testing.T) {
 	}
 	close(paths)
 	wg.Wait()
+}
+
+func TestCustomCharacters(t *testing.T) {
+	folder := t.TempDir()
+	create := func(name string) {
+		if err := os.MkdirAll(filepath.Join(folder, name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(folder, name, "config.toml"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	official := findCharacters(charactersFolder)
+	if with := findCharacters(charactersFolder, folder+"/missing"); !maps.Equal(with, official) {
+		t.Error("the characters of the games need the folder of the others")
+	}
+	create("gopher")
+	with := findCharacters(charactersFolder, filepath.ToSlash(folder))
+	if len(with) != len(official)+1 || with["gopher"] == "" {
+		t.Errorf("got %d characters after adding one to %d", len(with), len(official))
+	}
+
+	create("phoenix")
+	defer func() {
+		if recover() == nil {
+			t.Error("two characters have the same name")
+		}
+	}()
+	findCharacters(charactersFolder, filepath.ToSlash(folder))
 }
 
 func TestEveryCharacterIsComplete(t *testing.T) {

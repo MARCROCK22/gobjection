@@ -1,0 +1,8 @@
+display_name = "Claude"
+location = "left"
+gender = "male"
+
+[sprites]
+neutral = ["normal", "document", "pointing", "thinking"]
+positive = ["confident"]
+negative = ["sheepish", "limit"]

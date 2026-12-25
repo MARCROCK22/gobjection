@@ -122,7 +122,7 @@ it happened in the entry 2 of the script, a "dialog"
 ## Qué hay disponible
 
 <details>
-<summary><b>Personajes</b> (54)</summary>
+<summary><b>Personajes de los juegos</b> (54)</summary>
 
 `acro`, `adrian`, `angel`, `april`, `armstrong`, `atmey`, `bentrilo`, `bikini`, `cody`, `dahlia`,
 `dee`, `desiree`, `edgeworth`, `ema`, `franziska`, `gant`, `godot`, `grossberg`, `gumshoe`,
@@ -133,6 +133,16 @@ it happened in the entry 2 of the script, a "dialog"
 
 Las animaciones de cada uno son los GIF de `assets/characters/<personaje>` que no llevan
 `-talk` ni terminan en `-idle`, como `phoenix-deskslam`.
+
+</details>
+
+<details>
+<summary><b>Personajes propios</b> (2)</summary>
+
+`chiko`, `claude`
+
+No son de los juegos, así que están aparte, en `assets/custom_characters`. Se usan igual que los
+demás.
 
 </details>
 
@@ -177,8 +187,8 @@ Si el personaje no tiene voz para un grito, suena una genérica.
 
 ## Añadir un personaje
 
-No hace falta tocar el código. Crea la carpeta `assets/characters/<personaje>` con sus GIF, de
-256×192 y fondo transparente:
+No hace falta tocar el código. Crea la carpeta `assets/custom_characters/<personaje>`, con un
+nombre que no tenga otro personaje, y sus GIF de 256×192 con fondo transparente:
 
 - `<personaje>-<pose>-talk.gif`, mientras habla.
 - `<personaje>-<pose>-idle.gif`, cuando termina de hablar.

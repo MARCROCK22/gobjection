@@ -1,0 +1,8 @@
+display_name = "Chiko"
+location = "center"
+gender = "male"
+
+[sprites]
+neutral = ["normal"]
+positive = ["happy"]
+negative = ["nervous", "sheepish", "mad", "cry"]
