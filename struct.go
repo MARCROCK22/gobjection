@@ -7,6 +7,10 @@ type VideoOptions struct {
 	// Bench is the desk of the lawyers: "aj" (the default) or "pr", which are
 	// the ones of Apollo Justice and Phoenix Wright.
 	Bench string `json:"bench"`
+
+	// AutoPose chooses the poses that are not said from the sentiment of what
+	// the characters say. It needs a model that has to be downloaded.
+	AutoPose bool `json:"auto_pose"`
 }
 
 // Data is one entry of the script. Kind decides which other fields are used:

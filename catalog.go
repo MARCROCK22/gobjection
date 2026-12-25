@@ -1,6 +1,7 @@
 package main
 
 import (
+	"hash/fnv"
 	"log"
 	"strings"
 	"sync"
@@ -19,6 +20,7 @@ type Character struct {
 	Animations map[string]string // GIFs that are shown once
 
 	defaultPose string
+	moods       map[Sentiment][]string // poses for each sentiment; may be empty
 }
 
 // Pose is a way to look while on screen.
@@ -58,7 +60,9 @@ var loadCharacter = memoize(func(name string) *Character {
 		Location    string `toml:"location"`
 		Gender      string `toml:"gender"`
 		Sprites     struct {
-			Neutral []string `toml:"neutral"`
+			Neutral  []string `toml:"neutral"`
+			Positive []string `toml:"positive"`
+			Negative []string `toml:"negative"`
 		} `toml:"sprites"`
 	}
 	path := choose("character", characterConfigs(), name)
@@ -74,6 +78,11 @@ var loadCharacter = memoize(func(name string) *Character {
 		Poses:       findPoses(name, gifs),
 		Animations:  findAnimations(gifs),
 		defaultPose: "normal",
+		moods: map[Sentiment][]string{
+			Neutral:  config.Sprites.Neutral,
+			Positive: config.Sprites.Positive,
+			Negative: config.Sprites.Negative,
+		},
 	}
 	if character.Poses[character.defaultPose] == nil {
 		character.defaultPose = config.Sprites.Neutral[0]
@@ -87,6 +96,18 @@ func (c *Character) pose(name string) *Pose {
 		name = c.defaultPose
 	}
 	return choose("pose of "+c.Name, c.Poses, name)
+}
+
+// poseFor returns one of the poses with which the character would say a text
+// with that sentiment. It is always the same one for the same text.
+func (c *Character) poseFor(sentiment Sentiment, text string) *Pose {
+	names := c.moods[sentiment]
+	if len(names) == 0 {
+		return c.pose("")
+	}
+	hash := fnv.New32a()
+	hash.Write([]byte(text))
+	return c.pose(names[hash.Sum32()%uint32(len(names))])
 }
 
 func (c *Character) animation(name string) *Sprites {

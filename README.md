@@ -93,6 +93,22 @@ de las de *Apollo Justice* (`"aj"`).
 El texto se reparte solo en líneas y páginas. Además del alfabeto latino, admite griego,
 cirílico, chino, japonés, coreano, árabe, hebreo y tailandés. Los emojis no se dibujan.
 
+### Poses automáticas
+
+Con `"auto_pose": true` junto a `data`, los diálogos sin `pose` usan una que pega con lo que se
+dice: positiva, neutral o negativa. El mismo texto siempre recibe la misma pose.
+
+Lo decide [un modelo multilingüe](https://huggingface.co/cardiffnlp/twitter-xlm-roberta-base-sentiment),
+el mismo de [objection_engine](https://github.com/LuisMayo/objection_engine), que funciona en tu
+ordenador y sin conexión. Es opcional y hay que descargarlo una vez, unos 380 MB como mucho:
+
+```sh
+go run . -download-model
+```
+
+Se guarda en `models/sentiment`; para quitarlo, borra esa carpeta. No entiende bien el
+sarcasmo, así que pon tú la `pose` donde importe.
+
 ### Si algo está mal
 
 El programa suele decir en qué línea del JSON o en qué entrada está el error. Si un nombre no
@@ -177,6 +193,8 @@ gender = "male"     # sonido al hablar: "male" o "female"
 
 [sprites]
 neutral = ["normal"] # la primera es la habitual si no tiene una pose "normal"
+positive = []        # estas dos solo las usa auto_pose
+negative = []
 ```
 
 ## Desarrollo

@@ -25,6 +25,8 @@ type Video struct {
 	places map[string]Place
 	camera Camera // where the last frame left it
 
+	sentimentOf func(text string) Sentiment // nil if it is not used for the poses
+
 	// What started at some point of the timeline and has not ended yet. It is
 	// not in the frames nor in the audios until it does.
 	evidence  Evidence
@@ -42,6 +44,9 @@ func NewVideo(options VideoOptions) *Video {
 	video := &Video{
 		places: findPlaces(cmp.Or(options.Bench, "aj")),
 		camera: NewCamera(),
+	}
+	if options.AutoPose {
+		video.sentimentOf = sentimentModel().sentimentOf
 	}
 	for i, data := range options.Data {
 		video.addEntry(i+1, data)
@@ -131,6 +136,9 @@ func (v *Video) play(shot Shot, name string, sprites *Sprites) {
 func (v *Video) addDialog(data Data) {
 	character := loadCharacter(data.CharacterName)
 	pose := character.pose(data.Pose)
+	if data.Pose == "" && v.sentimentOf != nil {
+		pose = character.poseFor(v.sentimentOf(data.Content), data.Content)
+	}
 	shot := Shot{
 		Location: cmp.Or(data.Location, character.Location),
 		Pose:     pose,
