@@ -59,7 +59,7 @@ var animations = map[string]Animation{
 		Sound: "assets/sound/sfx-deskslam.wav",
 	},
 	"klavier-guitar": {
-		Gif:   "assets/characters/klavier/klavier-guitars.gif",
+		Gif:   "assets/characters/klavier/klavier-guitar.gif",
 		Sound: "assets/sound/sfx-guitar.mp3",
 	},
 }
