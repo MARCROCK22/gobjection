@@ -71,21 +71,22 @@ func (v *Video) addDialog(data Data) {
 	}
 
 	for _, page := range paginate(loadFontFace(fontPath, fontSize), data.Content) {
-		v.addBlips(character.Blip, len(page.typed))
+		chars := []rune(page)
+		v.addBlips(character.Blip, len(chars))
 
-		for {
-			text, complete := page.textAt(elapsedMs)
-			if complete {
+		for typingMs := 0.0; ; typingMs += frameMs {
+			typed := int(typingMs / typingSpeedMs)
+			if typed >= len(chars) {
 				break
 			}
-			addFrame(character.Talk, text)
+			addFrame(character.Talk, string(chars[:typed]))
 		}
 
 		// The step that completes the text has no frame of its own: the
 		// character is already idle by then.
 		elapsedMs += frameMs
 		for range int(pageIdleMs / frameMs) {
-			addFrame(character.Idle, page.text)
+			addFrame(character.Idle, page)
 		}
 	}
 }
