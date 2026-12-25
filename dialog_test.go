@@ -78,12 +78,27 @@ func TestPaginate(t *testing.T) {
 			"Qué risa 😂😂 te\u200b quiero ❤️\n👩‍⚖️\n1️⃣ cancio\u0301n",
 			[]string{"Qué risa te quiero\n1 canción"},
 		},
+		{
+			"Japanese is cut without spaces but respecting its punctuation",
+			"被告人は昨夜の九時に裏口から出て行ったと証人は言いました。「異議あり！」と弁護士は叫んだ。しかし裁判長は首を横に振って何も言わなかった。",
+			[]string{
+				"被告人は昨夜の九時に裏口から出て行っ\nたと証人は言いました。「異議あり！」\nと弁護士は叫んだ。",
+				"しかし裁判長は首を横に振って何も言わ\nなかった。",
+			},
+		},
+		{
+			"Korean and Greek are cut between words",
+			"증인은 피고인이 뒷문으로 나가는 것을 보았다고 말했습니다. Ο μάρτυρας είδε τον κατηγορούμενο.",
+			[]string{
+				"증인은 피고인이 뒷문으로 나가는\n것을 보았다고 말했습니다.",
+				"Ο μάρτυρας είδε τον\nκατηγορούμενο.",
+			},
+		},
 	}
 
-	face := loadFont(fontPath, fontSize)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := paginate(face, test.content); !slices.Equal(got, test.want) {
+			if got := paginate(textFont(), test.content); !slices.Equal(got, test.want) {
 				t.Errorf("got %q\nwant %q", got, test.want)
 			}
 		})

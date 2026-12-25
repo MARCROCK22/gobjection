@@ -5,13 +5,8 @@ import (
 	"image/gif"
 	"log"
 	"os"
-	"strings"
-	"unicode"
 
 	"github.com/fogleman/gg"
-	"github.com/golang/freetype/truetype"
-	"golang.org/x/image/font"
-	"golang.org/x/text/unicode/norm"
 )
 
 var loadSprites = memoize(decodeSprites)
@@ -36,37 +31,6 @@ func decodeImage(path string) image.Image {
 		log.Panicf("failed to load image from path %s: %v", path, err)
 	}
 	return img
-}
-
-// Font is a font face that knows which characters it has.
-type Font struct {
-	font.Face
-	glyphs *truetype.Font
-}
-
-func loadFont(path string, size float64) *Font {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		log.Panicf("failed to read font from path %s: %v", path, err)
-	}
-	glyphs, err := truetype.Parse(data)
-	if err != nil {
-		log.Panicf("failed to parse font from path %s: %v", path, err)
-	}
-	return &Font{Face: truetype.NewFace(glyphs, &truetype.Options{Size: size}), glyphs: glyphs}
-}
-
-// drawable removes what would be drawn as an empty box, such as emojis and
-// invisible characters. Letters and numbers missing from the font are kept, so
-// that it is noticeable that some text cannot be read.
-func (f *Font) drawable(text string) string {
-	// NFC joins letters with their accents, which the font only has together.
-	return strings.Map(func(char rune) rune {
-		if f.glyphs.Index(char) != 0 || unicode.IsSpace(char) || unicode.In(char, unicode.L, unicode.N) {
-			return char
-		}
-		return -1
-	}, norm.NFC.String(text))
 }
 
 // Sprites are the images of a GIF along with when each one stops being shown.

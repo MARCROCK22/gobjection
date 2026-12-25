@@ -8,7 +8,6 @@ import (
 )
 
 const (
-	fontSize     = 30
 	maxLineWidth = 440 // pixels
 	linesPerPage = 3
 
@@ -20,12 +19,20 @@ var (
 	// blankLines separate paragraphs.
 	blankLines = regexp.MustCompile(`\n\s*\n`)
 
-	// sentenceEnd captures the space between a sentence and the next one.
-	sentenceEnd = regexp.MustCompile(`[.!?…]["'”’»)]*([ \n])[^\p{Ll}]`)
+	// sentenceEnd captures the punctuation at the end of a sentence that has
+	// another one after it. Japanese has no space in between, and a quote
+	// followed by "と" is not over yet.
+	sentenceEnd = regexp.MustCompile(`([.!?…]["'”’»)]*)[ \n][^\p{Ll}]|([。！？]+[」』）]*)[^。！？」』）と]`)
 
 	// abbreviation matches texts whose final period does not end a sentence,
 	// such as "el Sr." or "J.".
 	abbreviation = regexp.MustCompile(`(?i)(^|[^\p{L}])(sra?|srta|dra?|mrs?|ms|prof|lic|uds?|\p{L})\.$`)
+)
+
+// Characters that a line of Japanese cannot start or end with.
+const (
+	notFirstInLine = "、。，．・：；！？」』）】〉》〕ー〜々ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮ,.:;!?)]”’»…"
+	notLastInLine  = "「『（【〈《〔([“‘«¿¡"
 )
 
 // paginate splits content into pages: the texts that fit in the textbox at
@@ -92,7 +99,7 @@ func cutPage(face font.Face, text string) (page, rest string) {
 func lastSentenceEnd(text string, from, to int) int {
 	last := 0
 	for _, match := range sentenceEnd.FindAllStringSubmatchIndex(text, -1) {
-		end := match[2]
+		end := max(match[3], match[5]) // only one of the groups matches
 		if from <= end && end <= to && !abbreviation.MatchString(text[:end]) {
 			last = end
 		}
@@ -103,20 +110,32 @@ func lastSentenceEnd(text string, from, to int) int {
 // cutLine splits text after its first line: up to a line break or the last word
 // that fits. A word is only split if it is wider than a whole line.
 func cutLine(face font.Face, text string) (line, rest string) {
-	lastSpace := 0
+	end, next := 0, 0 // last place where the line can be cut
+	var previous rune
 	for i, char := range text {
 		if char == '\n' {
 			return text[:i], text[i+1:]
 		}
 		if char == ' ' {
-			lastSpace = i
+			end, next = i, i+1
+		} else if canCutBetween(previous, char) {
+			end, next = i, i
 		}
 		if font.MeasureString(face, text[:i]+string(char)).Floor() > maxLineWidth {
-			if lastSpace > 0 {
-				return text[:lastSpace], text[lastSpace+1:]
+			if end == 0 {
+				end, next = i, i
 			}
-			return text[:i], text[i:]
+			return text[:end], text[next:]
 		}
+		previous = char
 	}
 	return text, ""
+}
+
+// canCutBetween tells whether a line can be cut between two characters that
+// have no space in between, which only happens in Japanese.
+func canCutBetween(left, right rune) bool {
+	return (isCJK(left) || isCJK(right)) && left != ' ' &&
+		!strings.ContainsRune(notLastInLine, left) &&
+		!strings.ContainsRune(notFirstInLine, right)
 }

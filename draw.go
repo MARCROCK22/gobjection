@@ -35,7 +35,7 @@ type Painter struct {
 func NewPainter() *Painter {
 	canvas := image.NewRGBA(image.Rect(0, 0, videoWidth, videoHeight))
 	text := gg.NewContextForRGBA(canvas)
-	text.SetFontFace(loadFont(fontPath, fontSize))
+	text.SetFontFace(textFont())
 	text.SetHexColor("#fff")
 	return &Painter{canvas: canvas, text: text, scenes: make(map[Scene]*image.RGBA)}
 }

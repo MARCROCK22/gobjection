@@ -6,7 +6,6 @@ import (
 )
 
 const (
-	fontPath    = "assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf"
 	textboxPath = "assets/textbox/mainbox.png"
 
 	maleBlip   = "assets/sound/sfx-blipmale.wav"
