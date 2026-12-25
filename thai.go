@@ -39,8 +39,8 @@ func markThaiWords(text string) string {
 
 // splitThaiWords splits text into as few words as possible, leaving out of them
 // as few characters as possible. What is not a known word, such as a foreign
-// name, is kept together with the words around it, because they are often a part
-// of it that happens to look like a word.
+// name, is kept together with the words next to it, because they are often a
+// part of it that happens to look like a word.
 func splitThaiWords(text []rune) []string {
 	const (
 		maxWordLength = 20
