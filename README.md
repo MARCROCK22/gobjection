@@ -59,6 +59,31 @@ This is the script of the video above. Save it as `script.json` in the folder of
 }
 ```
 
+## Examples
+
+The folder `examples` has a script for each thing that a video can have:
+
+```sh
+go run . examples/trial.json
+```
+
+| Example | What it shows |
+|---|---|
+| [`basic`](examples/basic.json) | Only dialogs: no poses, animations, music or sound effects |
+| [`poses`](examples/poses.json) | Poses chosen by hand |
+| [`auto_pose`](examples/auto_pose.json) | The same dialogs, with the poses [chosen by the model](#automatic-poses) |
+| [`animations`](examples/animations.json) | Animations with sounds, flashes and shakes |
+| [`exclamations`](examples/exclamations.json) | Shouts with the voices of the characters and with the generic one |
+| [`music`](examples/music.json) | Starting, changing and stopping the music |
+| [`sounds`](examples/sounds.json) | Sound effects, one by one and at once |
+| [`evidence`](examples/evidence.json) | Images next to whoever is talking |
+| [`testimony`](examples/testimony.json) | The sign that blinks in the corner |
+| [`verdicts`](examples/verdicts.json) | White and black verdicts |
+| [`camera`](examples/camera.json) | Places, camera movements and the other benches |
+| [`languages`](examples/languages.json) | Ten languages, with the name of the speaker changed |
+| [`custom_characters`](examples/custom_characters.json) | Characters that are not from the games |
+| [`trial`](examples/trial.json) | A whole trial with almost everything above |
+
 ## The script
 
 `data` is the list of what happens in the video, in order. The `kind` of each entry decides

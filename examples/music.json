@@ -1,0 +1,16 @@
+{
+  "data": [
+    {"kind": "dialog", "character_name": "judge", "content": "Without music, the courtroom is silent."},
+    {"kind": "music", "content": "pwr/trial"},
+    {"kind": "gavel"},
+    {"kind": "dialog", "character_name": "judge", "content": "A song plays until the next one, over everything that happens."},
+    {"kind": "music", "content": "tat/cross-moderato"},
+    {"kind": "dialog", "character_name": "larry", "content": "This one suits a testimony. Each game has its own!"},
+    {"kind": "music"},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "thinking", "content": "Stopping the music makes them pay attention..."},
+    {"kind": "exclamation", "content": "objection", "character_name": "phoenix"},
+    {"kind": "music", "content": "jfa/objection"},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "pointing", "content": "...and now it starts again when it matters!"},
+    {"kind": "dialog", "character_name": "edgeworth", "pose": "strained", "content": "Ngh! What a dramatic song!"}
+  ]
+}

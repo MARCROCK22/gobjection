@@ -1,0 +1,15 @@
+{
+  "bench": "pr",
+  "data": [
+    {"kind": "scene", "location": "court"},
+    {"kind": "dialog", "character_name": "phoenix", "content": "By default, the camera cuts to whoever is talking."},
+    {"kind": "dialog", "character_name": "maya", "content": "And everyone is in their usual place."},
+    {"kind": "dialog", "character_name": "phoenix", "pan": true, "content": "But it can move as well."},
+    {"kind": "dialog", "character_name": "edgeworth", "pan": true, "content": "Even across the whole courtroom."},
+    {"kind": "dialog", "character_name": "maya", "location": "counsel", "content": "I can also be next to Nick!"},
+    {"kind": "dialog", "character_name": "edgeworth", "location": "center", "content": "And I can be a witness."},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "zoom", "content": "Some poses are close-ups!"},
+    {"kind": "scene", "location": "right"},
+    {"kind": "dialog", "character_name": "judge", "pose": "surprised", "content": "Where did the prosecutor go?"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "data": [
+    {"kind": "dialog", "character_name": "phoenix", "name": "English", "content": "I have an objection, Your Honor!"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "Español", "content": "¡Tengo una objeción, señoría!"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "Ελληνικά", "content": "Έχω μια ένσταση, κύριε δικαστά!"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "Русский", "content": "У меня есть возражение, Ваша честь!"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "中文", "content": "法官大人，我有异议！"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "日本語", "content": "裁判長、異議があります！"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "한국어", "content": "재판장님, 이의 있습니다!"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "العربية", "content": "لدي اعتراض يا سيادة القاضي!"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "עברית", "content": "יש לי התנגדות, כבודו!"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "ไทย", "content": "ผมขอคัดค้านครับท่าน!"}
+  ]
+}

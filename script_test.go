@@ -42,6 +42,27 @@ func TestScriptOfTheReadme(t *testing.T) {
 	}
 }
 
+func TestExamples(t *testing.T) {
+	paths, err := filepath.Glob("examples/*.json")
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("there are no examples: %v", err)
+	}
+	for _, path := range paths {
+		t.Run(filepath.Base(path), func(t *testing.T) {
+			options, err := readScript(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if options.AutoPose && !exists(networkPath) {
+				t.Skip("the model is not downloaded")
+			}
+			if len(NewVideo(options).frames) == 0 {
+				t.Error("it shows nothing")
+			}
+		})
+	}
+}
+
 func TestReadScript(t *testing.T) {
 	absolute := filepath.Join(t.TempDir(), "photo.png")
 	path := writeScript(t, "\ufeff"+`{"data": [

@@ -1,0 +1,9 @@
+{
+  "data": [
+    {"kind": "dialog", "character_name": "phoenix", "pose": "document", "content": "Look at this photo of the defendant!", "evidence": "../assets/repo/gopher-phoenix.png"},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "confident", "content": "It stays while the dialogs show the same one.", "evidence": "../assets/repo/gopher-phoenix.png"},
+    {"kind": "dialog", "character_name": "edgeworth", "pose": "document", "content": "From this side, it is shown on the left.", "evidence": "../assets/repo/gopher-phoenix.png"},
+    {"kind": "dialog", "character_name": "edgeworth", "pose": "confident", "content": "Any image will do.", "evidence": "../assets/repo/gobjection.png"},
+    {"kind": "dialog", "character_name": "judge", "content": "And it leaves with the first dialog without evidence."}
+  ]
+}

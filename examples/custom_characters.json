@@ -1,0 +1,14 @@
+{
+  "data": [
+    {"kind": "dialog", "character_name": "judge", "pose": "surprised", "content": "And who are you two?"},
+    {"kind": "dialog", "character_name": "chiko", "pose": "happy", "content": "I'm Chiko! I'm not from the games."},
+    {"kind": "dialog", "character_name": "claude", "pose": "confident", "content": "Me neither. I'm Claude, the lawyer."},
+    {"kind": "sound", "content": "deskslam"},
+    {"kind": "animation", "character_name": "claude", "animation_name": "claude-deskslam"},
+    {"kind": "dialog", "character_name": "claude", "pose": "pointing", "content": "My animations are silent, so the script adds the sound!"},
+    {"kind": "sound", "content": "stab2"},
+    {"kind": "animation", "character_name": "chiko", "animation_name": "chiko-damage"},
+    {"kind": "dialog", "character_name": "chiko", "pose": "nervous", "content": "D-do you have to do it so loud?"},
+    {"kind": "dialog", "character_name": "claude", "pose": "limit", "content": "I would answer, but I have reached my limit."}
+  ]
+}

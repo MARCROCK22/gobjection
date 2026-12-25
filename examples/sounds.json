@@ -1,0 +1,17 @@
+{
+  "data": [
+    {"kind": "sound", "content": "gallery"},
+    {"kind": "scene", "location": "court"},
+    {"kind": "gavel", "times": 3},
+    {"kind": "dialog", "character_name": "judge", "content": "Order! A sound plays along with what comes next."},
+    {"kind": "sound", "content": "phone1"},
+    {"kind": "dialog", "character_name": "gumshoe", "pose": "side", "content": "Sorry, that's my phone."},
+    {"kind": "sound", "content": "meow"},
+    {"kind": "dialog", "character_name": "maya", "pose": "surprised", "content": "Who brought a cat?"},
+    {"kind": "sound", "content": "dogbark"},
+    {"kind": "sound", "content": "shattering"},
+    {"kind": "dialog", "character_name": "larry", "pose": "nervous", "content": "And two of them can play at once!"},
+    {"kind": "sound", "content": "realization"},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "thinking", "content": "I think I know who broke that vase."}
+  ]
+}

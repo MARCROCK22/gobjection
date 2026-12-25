@@ -1,0 +1,10 @@
+{
+  "data": [
+    {"kind": "dialog", "character_name": "judge", "content": "I find the first defendant..."},
+    {"kind": "verdict", "content": "Not guilty"},
+    {"kind": "dialog", "character_name": "judge", "content": "I find the second defendant..."},
+    {"kind": "verdict", "content": "Guilty", "guilty": true},
+    {"kind": "dialog", "character_name": "judge", "content": "And whoever wrote this code is..."},
+    {"kind": "verdict", "content": "Fired", "guilty": true}
+  ]
+}

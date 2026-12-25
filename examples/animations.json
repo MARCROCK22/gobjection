@@ -1,0 +1,16 @@
+{
+  "data": [
+    {"kind": "dialog", "character_name": "judge", "content": "Animations play once, with their own sounds."},
+    {"kind": "animation", "character_name": "judge", "animation_name": "judge-nodding"},
+    {"kind": "animation", "character_name": "phoenix", "animation_name": "phoenix-deskslam"},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "handsondesk", "content": "Some go well before a dialog!"},
+    {"kind": "animation", "character_name": "franziska", "animation_name": "franziska-whip"},
+    {"kind": "dialog", "character_name": "franziska", "pose": "withwhip", "content": "And some make the screen flash, fool!"},
+    {"kind": "animation", "character_name": "godot", "animation_name": "godot-catch"},
+    {"kind": "animation", "character_name": "godot", "animation_name": "godot-chugs"},
+    {"kind": "dialog", "character_name": "godot", "pose": "heh-mug", "content": "Several in a row tell a story."},
+    {"kind": "animation", "character_name": "edgeworth", "animation_name": "edgeworth-damage"},
+    {"kind": "animation", "character_name": "phoenix", "animation_name": "phoenix-ohshit"},
+    {"kind": "dialog", "character_name": "max", "pose": "toss1", "content": "A few poses start with one of their own, sweetie!"}
+  ]
+}

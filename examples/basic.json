@@ -1,0 +1,7 @@
+{
+  "data": [
+    {"kind": "dialog", "character_name": "judge", "content": "Does the defense have anything to say?"},
+    {"kind": "dialog", "character_name": "phoenix", "content": "Only that this is the simplest script there can be, Your Honor."},
+    {"kind": "dialog", "character_name": "edgeworth", "content": "No poses, no music and no sound effects. How dull."}
+  ]
+}

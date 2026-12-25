@@ -1,0 +1,12 @@
+{
+  "auto_pose": true,
+  "data": [
+    {"kind": "dialog", "character_name": "judge", "content": "The court will now hear the first witness, a parrot."},
+    {"kind": "dialog", "character_name": "phoenix", "content": "I love parrots! This is going to be a great day."},
+    {"kind": "dialog", "character_name": "edgeworth", "content": "That parrot is a liar. Your case is a disaster."},
+    {"kind": "dialog", "character_name": "phoenix", "content": "This is terrible... I don't have any other witness."},
+    {"kind": "dialog", "character_name": "maya", "content": "Don't worry, Nick! You are the best lawyer in the world!"},
+    {"kind": "dialog", "character_name": "larry", "content": "I hate that parrot! It is horrible and it never shuts up!"},
+    {"kind": "dialog", "character_name": "edgeworth", "pose": "thinking", "content": "What a wonderful way to spend the morning."}
+  ]
+}

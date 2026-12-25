@@ -1,0 +1,14 @@
+{
+  "data": [
+    {"kind": "exclamation", "content": "holdit", "character_name": "phoenix"},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "pointing", "content": "The voice is the one of the character!"},
+    {"kind": "exclamation", "content": "objection", "character_name": "edgeworth"},
+    {"kind": "dialog", "character_name": "edgeworth", "pose": "pointing", "content": "Each one sounds different!"},
+    {"kind": "exclamation", "content": "takethat", "character_name": "mia"},
+    {"kind": "dialog", "character_name": "maya", "pose": "surprised", "content": "Sis? You are not even here!"},
+    {"kind": "exclamation", "content": "objection"},
+    {"kind": "dialog", "character_name": "gumshoe", "pose": "pumped", "content": "Without a character, the voice is a generic one, pal!"},
+    {"kind": "exclamation", "content": "ridiculous"},
+    {"kind": "dialog", "character_name": "judge", "pose": "warning", "content": "That is enough shouting for today."}
+  ]
+}

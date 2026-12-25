@@ -1,0 +1,16 @@
+{
+  "data": [
+    {"kind": "sound", "content": "testimony"},
+    {"kind": "testimony", "content": "Witness testimony"},
+    {"kind": "scene", "location": "center"},
+    {"kind": "dialog", "character_name": "oldbag", "content": "I saw it with my own eyes, whippersnapper!"},
+    {"kind": "dialog", "character_name": "oldbag", "pose": "teasing", "content": "The sign in the corner blinks while I talk."},
+    {"kind": "sound", "content": "testimony2"},
+    {"kind": "testimony", "content": "Cross-examination"},
+    {"kind": "scene", "location": "center"},
+    {"kind": "exclamation", "content": "holdit", "character_name": "phoenix"},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "pointing", "content": "Now it says something else!"},
+    {"kind": "testimony"},
+    {"kind": "dialog", "character_name": "judge", "content": "And now it is gone. The witness may leave."}
+  ]
+}
