@@ -1,29 +1,16 @@
 package main
 
 import (
+	"errors"
 	"log"
-	"os"
+	"os/exec"
 	"time"
 )
 
 func main() {
-	files, err := os.ReadDir("frames")
-	if err != nil {
-		panic(err)
-	}
-
-	for _, file := range files {
-		// if file.Name() == "frame-0.png" || file.Name() == "frame-test.png" {
-		// 	continue
-		// }
-		err := os.Remove("frames/" + file.Name())
-		if err != nil {
-			panic(err)
-		}
-	}
-
+	start := time.Now()
 	video := NewVideo(VideoOptions{
-		[]Data{
+		Data: []Data{
 			{
 				Kind:          "animation",
 				Name:          "psvm",
@@ -37,18 +24,12 @@ func main() {
 		},
 	})
 
-	fromStart := time.Now()
-	start := time.Now()
-	video.PreCalculate()
-	elapsed := time.Since(start)
-	log.Printf("pre-calculation done in %s", elapsed)
-	start = time.Now()
-	video.Draw()
-	elapsed = time.Since(start)
-	log.Printf("drawing done in %s", elapsed)
-	start = time.Now()
-	video.Save("output.mp4")
-	elapsed = time.Since(start)
-	log.Printf("video saved in %s", elapsed)
-	log.Printf("total time: %s", time.Since(fromStart))
+	err := video.Save("output.mp4")
+	if errors.Is(err, exec.ErrNotFound) {
+		log.Fatal("Error: Asegúrate de tener FFmpeg instalado y en el PATH.")
+	}
+	if err != nil {
+		log.Fatalf("Error: %v", err)
+	}
+	log.Printf("¡Éxito! Video renderizado en %s", time.Since(start))
 }

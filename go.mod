@@ -1,11 +1,10 @@
 module gobjection
 
-go 1.25.5
+go 1.27.5
 
 require (
-	github.com/disintegration/imaging v1.6.2
 	github.com/fogleman/gg v1.3.0
-	golang.org/x/image v0.44.0
+	golang.org/x/image v0.49.0
 )
 
-require github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0
+require github.com/golang/freetype v0.0.0-20170609003504-e2365dfdc4a0 // indirect
