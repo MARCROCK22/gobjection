@@ -38,8 +38,9 @@ func markThaiWords(text string) string {
 }
 
 // splitThaiWords splits text into as few words as possible, leaving out of them
-// as few characters as possible. What is not a known word, such as a name, is
-// kept together.
+// as few characters as possible. What is not a known word, such as a foreign
+// name, is kept together with the words around it, because they are often a part
+// of it that happens to look like a word.
 func splitThaiWords(text []rune) []string {
 	const (
 		maxWordLength = 20
@@ -64,20 +65,21 @@ func splitThaiWords(text []rune) []string {
 				continue
 			}
 			cost := best[start].cost + wordCost
-			if cost < best[end].cost && thaiWords()[string(text[start:end])] {
+			// Among equals, the last word is the shortest: "บอก ว่า", not "บอ กว่า".
+			if cost <= best[end].cost && thaiWords()[string(text[start:end])] {
 				best[end] = split{cost: cost, start: start, known: true}
 			}
 		}
 	}
 
 	var words []string
-	for end := len(text); end > 0; {
+	wordEnd := len(text)
+	for end := len(text); end > 0; end = best[end].start {
 		start := best[end].start
-		for !best[end].known && start > 0 && !best[start].known {
-			start = best[start].start
+		if start == 0 || best[start].known && best[end].known {
+			words = append(words, string(text[start:wordEnd]))
+			wordEnd = start
 		}
-		words = append(words, string(text[start:end]))
-		end = start
 	}
 	slices.Reverse(words)
 	return words
