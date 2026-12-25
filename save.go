@@ -12,6 +12,10 @@ import (
 // Save renders the video to outputPath. The frames are piped to FFmpeg as they
 // are drawn, so drawing and encoding happen at the same time.
 func (v *Video) Save(outputPath string) error {
+	if len(v.frames) == 0 {
+		return errors.New("there is nothing to show: the script is empty or has no visible text")
+	}
+
 	args := []string{
 		"-y",
 		"-f", "rawvideo",
