@@ -70,7 +70,7 @@ func (v *Video) addDialog(data Data) {
 		elapsedMs += frameMs
 	}
 
-	for _, page := range paginate(loadFontFace(fontPath, fontSize), data.Content) {
+	for _, page := range paginate(loadFont(fontPath, fontSize), data.Content) {
 		chars := []rune(page)
 		v.addBlips(character.Blip, len(chars))
 

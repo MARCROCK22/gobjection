@@ -65,9 +65,14 @@ func TestPaginate(t *testing.T) {
 			"Primera idea.\n \nSegunda idea.",
 			[]string{"Primera idea.", "Segunda idea."},
 		},
+		{
+			"what the font cannot draw is removed",
+			"Qué risa 😂😂 te\u200b quiero ❤️\n👩‍⚖️\n1️⃣ cancio\u0301n",
+			[]string{"Qué risa te quiero\n1 canción"},
+		},
 	}
 
-	face := loadFontFace(fontPath, fontSize)
+	face := loadFont(fontPath, fontSize)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			if got := paginate(face, test.content); !slices.Equal(got, test.want) {

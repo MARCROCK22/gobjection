@@ -31,10 +31,10 @@ var (
 // paginate splits content into pages: the texts that fit in the textbox at
 // once, with their lines separated by "\n". Line breaks in content are kept,
 // and every paragraph starts on a new page.
-func paginate(face font.Face, content string) []string {
+func paginate(face *Font, content string) []string {
 	var pages []string
 	for _, paragraph := range blankLines.Split(content, -1) {
-		page, rest := "", trimSpaces(paragraph)
+		page, rest := "", trimSpaces(face.drawable(paragraph))
 		for rest != "" {
 			page, rest = cutPage(face, rest)
 			pages = append(pages, page)
