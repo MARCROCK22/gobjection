@@ -1,13 +1,19 @@
 package main
 
 import (
-	"image"
+	"cmp"
 	"log"
+	"math"
+	"time"
 )
 
 const (
 	fps     = 18
 	frameMs = 1_000.0 / fps
+
+	emptySceneMs = 2_000
+	pageSoundMs  = 163 // length of the sound of turning a page
+	songVolume   = 0.5 // so that the other sounds are heard over it
 )
 
 // Video is the timeline of a script: what to show on every frame and which
@@ -15,58 +21,128 @@ const (
 type Video struct {
 	frames []Frame
 	audios []AudioInput
+
+	places map[string]Place
+	camera Camera // where the last frame left it
+
+	// What started at some point of the timeline and has not ended yet. It is
+	// not in the frames nor in the audios until it does.
+	evidence  Evidence
+	testimony Testimony
+	song      Song
 }
 
-// Frame is everything that determines how a frame looks, so equal frames are
-// drawn the same.
-type Frame struct {
-	Scene
-	Page  Page
-	Typed int // how many characters of the page are visible
-}
-
-// Scene is a frame without its text.
-type Scene struct {
-	Character *Character
-	Sprite    *image.Paletted
-	Textbox   bool
+// Song is music that plays in the background from startMs on.
+type Song struct {
+	path    string
+	startMs int
 }
 
 func NewVideo(options VideoOptions) *Video {
-	video := &Video{}
-	for _, data := range options.Data {
-		switch data.Kind {
-		case "dialog":
-			video.addDialog(data)
-		case "animation":
-			video.addAnimation(data)
-		default:
-			log.Panicf("unknown data kind: %s", data.Kind)
-		}
+	video := &Video{
+		places: findPlaces(cmp.Or(options.Bench, "aj")),
+		camera: NewCamera(),
 	}
+	for _, data := range options.Data {
+		video.add(data)
+	}
+	video.endEvidence()
+	video.endTestimony()
+	video.endSong()
 	return video
+}
+
+func (v *Video) add(data Data) {
+	switch data.Kind {
+	case "dialog":
+		v.addDialog(data)
+	case "animation":
+		v.addAnimation(data)
+	case "exclamation":
+		v.addExclamation(data)
+	case "scene":
+		v.addEmptyScene(data)
+	case "gavel":
+		v.addGavel(data)
+	case "verdict":
+		v.addVerdict(data)
+	case "testimony":
+		v.endTestimony()
+		v.startTestimony(data.Content)
+	case "music":
+		v.endSong()
+		v.startSong(data.Content)
+	case "sound":
+		v.addAudio(findSound(data.Content), v.durationMs())
+	default:
+		log.Panicf("unknown data kind: %s", data.Kind)
+	}
 }
 
 func (v *Video) addAnimation(data Data) {
 	character := loadCharacter(data.CharacterName)
-	animation := findAnimation(data.AnimationName)
-	sprites := loadSprites(animation.Gif)
+	sprites := character.animation(data.AnimationName)
 
-	v.addAudio(animation.Sound, v.durationMs())
+	v.endEvidence()
+	shot := Shot{Location: cmp.Or(data.Location, character.Location)}
+	if data.Pan {
+		v.pan(shot, sprites)
+	}
+	v.play(shot, data.AnimationName, sprites)
+}
+
+// play shows a whole animation once, with its cues.
+func (v *Video) play(shot Shot, name string, sprites *Sprites) {
+	startMs := v.durationMs()
 	for elapsedMs := 0.0; ; elapsedMs += frameMs {
 		sprite, ok := sprites.at(elapsedMs)
 		if !ok {
 			break
 		}
-		v.frames = append(v.frames, Frame{Scene: Scene{Character: character, Sprite: sprite}})
+		v.frames = append(v.frames, Frame{Scene: v.shoot(shot, sprite, elapsedMs)})
+	}
+
+	for _, cue := range cues[name] {
+		cueMs := startMs + cue.AtMs
+		v.addAudio(findSound(cue.Sound), cueMs)
+		if cue.Flash {
+			v.flash(cueMs)
+		}
+		if cue.Shake {
+			v.shake(cueMs)
+		}
 	}
 }
 
 func (v *Video) addDialog(data Data) {
 	character := loadCharacter(data.CharacterName)
+	pose := character.pose(data.Pose)
+	shot := Shot{Location: cmp.Or(data.Location, character.Location), Pose: pose}
+
+	if v.camera.shot.Location != shot.Location || v.evidence.path != data.Evidence {
+		v.endEvidence()
+	}
+	if v.camera.shot != shot {
+		if data.Pan {
+			v.pan(shot, pose.idle())
+		}
+		if pose.Intro != "" {
+			v.play(shot, pose.Intro, character.animation(pose.Intro))
+		}
+	}
+	if v.evidence.path == "" && data.Evidence != "" {
+		v.startEvidence(data.Evidence, shot.Location)
+	}
+
+	nametag := loadNametag(cmp.Or(singleLine(data.Name), character.Name))
+
 	elapsedMs := 0.0
-	addFrame := func(sprites *Sprites, page Page, typed int) {
-		scene := Scene{Character: character, Sprite: sprites.loopAt(elapsedMs), Textbox: true}
+	addFrame := func(sprites *Sprites, page Page, typed int, finished bool) {
+		scene := v.shoot(shot, sprites.loopAt(elapsedMs), elapsedMs)
+		scene.addTextbox(nametag)
+		if finished {
+			scene.addArrow(page.RTL, elapsedMs)
+		}
 		v.frames = append(v.frames, Frame{Scene: scene, Page: page, Typed: typed})
 		elapsedMs += frameMs
 	}
@@ -81,15 +157,24 @@ func (v *Video) addDialog(data Data) {
 			if typed >= letters {
 				break
 			}
-			addFrame(character.Talk, page, steps[typed])
+			addFrame(pose.talk(), page, steps[typed], false)
 		}
 
 		// The step that completes the text has no frame of its own: the
 		// character is already idle by then.
 		elapsedMs += frameMs
 		for range int(pageIdleMs / frameMs) {
-			addFrame(character.Idle, page, steps[letters])
+			addFrame(pose.idle(), page, steps[letters], true)
 		}
+		v.addAudio(findSound("pichoop"), v.durationMs()-pageSoundMs)
+	}
+}
+
+func (v *Video) addEmptyScene(data Data) {
+	v.endEvidence()
+	shot := Shot{Location: cmp.Or(data.Location, "court")}
+	for elapsedMs := range framesIn(emptySceneMs) {
+		v.frames = append(v.frames, Frame{Scene: v.shoot(shot, nil, elapsedMs)})
 	}
 }
 
@@ -102,10 +187,55 @@ func (v *Video) addBlips(path string, letters int) {
 }
 
 func (v *Video) addAudio(path string, offsetMs int) {
-	v.audios = append(v.audios, AudioInput{Path: path, OffsetMs: offsetMs})
+	v.audios = append(v.audios, AudioInput{Path: path, OffsetMs: offsetMs, Volume: 1})
+}
+
+func (v *Video) startSong(name string) {
+	if name != "" {
+		v.song = Song{path: choose("song", songs(), name), startMs: v.durationMs()}
+	}
+}
+
+func (v *Video) endSong() {
+	lengthMs := v.durationMs() - v.song.startMs
+	if v.song.path != "" && lengthMs > 0 {
+		v.audios = append(v.audios, AudioInput{
+			Path:     v.song.path,
+			OffsetMs: v.song.startMs,
+			Duration: time.Duration(lengthMs) * time.Millisecond,
+			Volume:   songVolume,
+		})
+	}
+	v.song = Song{}
 }
 
 // durationMs is the length of the video so far.
 func (v *Video) durationMs() int {
 	return int(float64(len(v.frames)) * 1_000 / fps)
+}
+
+// framesFrom returns the frames that there are from ms on, up to count.
+func (v *Video) framesFrom(ms, count int) []*Frame {
+	var frames []*Frame
+	start := framesBefore(ms)
+	for i := start; i < min(start+count, len(v.frames)); i++ {
+		frames = append(frames, &v.frames[i])
+	}
+	return frames
+}
+
+// framesBefore returns how many frames start before ms.
+func framesBefore(ms int) int {
+	return (ms*fps + 999) / 1_000 // rounded up
+}
+
+// framesIn returns the moments of the frames that are shown for ms.
+func framesIn(ms int) func(yield func(elapsedMs float64) bool) {
+	return func(yield func(float64) bool) {
+		for i := range int(math.Round(float64(ms) / frameMs)) {
+			if !yield(float64(i) * frameMs) {
+				return
+			}
+		}
+	}
 }

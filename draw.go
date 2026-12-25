@@ -11,18 +11,14 @@ import (
 )
 
 const (
-	// The assets are pixel art made for this resolution. Scenes are composed
-	// at that size and then scaled up; only the text is drawn at full size.
-	sceneWidth  = 256
-	sceneHeight = 192
-	sceneScale  = 2
-
 	videoWidth  = sceneWidth * sceneScale
 	videoHeight = sceneHeight * sceneScale
 
 	textX      = 36  // distance to the side where lines start
 	textY      = 300 // baseline of the first line
 	lineHeight = 30
+
+	maxScenes = 64 // how many are kept, of 768 KB each
 )
 
 // Painter draws frames, reusing everything it can from the previous ones.
@@ -52,12 +48,19 @@ func (p *Painter) Paint(frame Frame) *image.RGBA {
 	if frame == p.last {
 		return p.canvas
 	}
-	if frame.Character != p.last.Character {
-		clear(p.scenes) // scenes are only reused while the same character is on screen
+	background := 0
+	if frame.Scene[background] != p.last.Scene[background] {
+		clear(p.scenes) // scenes are only reused while the camera is still
 	}
 	p.last = frame
 
-	copy(p.canvas.Pix, p.scene(frame.Scene).Pix)
+	scene := p.scene(frame.Scene)
+	copy(p.canvas.Pix, scene.Pix)
+	if frame.Shake != (image.Point{}) {
+		// What the scene leaves uncovered keeps showing it in its place.
+		shaken := scene.Bounds().Add(frame.Shake.Mul(sceneScale))
+		draw.Draw(p.canvas, shaken, scene, image.Point{}, draw.Src)
+	}
 	p.drawText(frame.Page, frame.Typed)
 	return p.canvas
 }
@@ -84,6 +87,9 @@ func (p *Painter) drawText(page Page, typed int) {
 func (p *Painter) scene(scene Scene) *image.RGBA {
 	img, ok := p.scenes[scene]
 	if !ok {
+		if len(p.scenes) == maxScenes {
+			clear(p.scenes)
+		}
 		img = composeScene(scene)
 		p.scenes[scene] = img
 	}
@@ -92,18 +98,13 @@ func (p *Painter) scene(scene Scene) *image.RGBA {
 
 func composeScene(scene Scene) *image.RGBA {
 	composed := image.NewRGBA(image.Rect(0, 0, sceneWidth, sceneHeight))
-	drawLayer := func(layer image.Image, x, y int) {
-		position := layer.Bounds().Sub(layer.Bounds().Min).Add(image.Pt(x, y))
-		draw.Draw(composed, position, layer, layer.Bounds().Min, draw.Over)
-	}
-
-	character := scene.Character
-	drawLayer(character.Background, 0, 0)
-	drawLayer(scene.Sprite, 0, 0)
-	drawLayer(character.Bench, character.BenchX, 0)
-	if scene.Textbox {
-		textbox := character.Textbox
-		drawLayer(textbox, 0, sceneHeight-textbox.Bounds().Dy())
+	for _, layer := range scene {
+		if layer.Image == nil {
+			break
+		}
+		bounds := layer.Image.Bounds()
+		position := bounds.Sub(bounds.Min).Add(image.Pt(layer.X, layer.Y))
+		draw.Draw(composed, position, layer.Image, bounds.Min, draw.Over)
 	}
 
 	scaled := image.NewRGBA(image.Rect(0, 0, videoWidth, videoHeight))

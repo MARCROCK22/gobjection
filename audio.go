@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strconv"
 	"sync"
@@ -17,12 +18,16 @@ const (
 	audioChannels = 2
 )
 
+// fadeOut is how long repeated sounds take to end.
+const fadeOut = 300 * time.Millisecond
+
 // AudioInput is a sound that starts playing at OffsetMs. If Duration is set,
 // the sound is repeated or cut to last exactly that long.
 type AudioInput struct {
 	Path     string
 	OffsetMs int
 	Duration time.Duration
+	Volume   float32 // 1 leaves the sound as it is
 }
 
 // mixAudios adds up all the sounds in a single track of interleaved samples.
@@ -45,7 +50,11 @@ func mixAudios(audios []AudioInput) ([]float32, error) {
 			track = append(track, make([]float32, missing)...)
 		}
 		for i := range length {
-			track[start+i] += sound[i%len(sound)]
+			volume := audio.Volume
+			if audio.Duration > 0 {
+				volume *= min(1, float32(length-i)/float32(samplesIn(fadeOut)))
+			}
+			track[start+i] += sound[i%len(sound)] * volume
 		}
 	}
 	return track, nil
@@ -68,9 +77,12 @@ func decodeSounds(audios []AudioInput) (map[string][]float32, error) {
 	decoded := make([][]float32, len(paths))
 	errs := make([]error, len(paths))
 	var wg sync.WaitGroup
+	turns := make(chan struct{}, runtime.NumCPU())
 	for i, path := range paths {
 		wg.Go(func() {
+			turns <- struct{}{}
 			decoded[i], errs[i] = decodeSound(path)
+			<-turns
 		})
 	}
 	wg.Wait()

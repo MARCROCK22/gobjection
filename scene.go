@@ -1,0 +1,46 @@
+package main
+
+import (
+	"image"
+	"log"
+)
+
+const (
+	// The assets are pixel art made for this resolution. Scenes are composed
+	// at that size and then scaled up; only the text is drawn at full size.
+	sceneWidth  = 256
+	sceneHeight = 192
+	sceneScale  = 2
+
+	maxLayers = 10
+)
+
+// Frame is everything that determines how a frame looks, so equal frames are
+// drawn the same.
+type Frame struct {
+	Scene
+	Shake image.Point // how far the scene is from its place
+	Page  Page
+	Typed int // how many characters of the page are visible
+}
+
+// Scene is a frame without its text: some images, from back to front. It is an
+// array so that scenes can be compared.
+type Scene [maxLayers]Layer
+
+// Layer is an image with its top left corner at X, Y.
+type Layer struct {
+	Image image.Image
+	X, Y  int
+}
+
+// add puts an image in front of the others.
+func (s *Scene) add(img image.Image, x, y int) {
+	for i := range s {
+		if s[i].Image == nil {
+			s[i] = Layer{Image: img, X: x, Y: y}
+			return
+		}
+	}
+	log.Panicf("a scene has more than %d layers", maxLayers)
+}

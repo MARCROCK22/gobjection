@@ -1,106 +1,258 @@
 package main
 
 import (
-	"image"
 	"log"
+	"strings"
+	"sync"
+
+	"github.com/BurntSushi/toml"
 )
 
-const (
-	textboxPath = "assets/textbox/mainbox.png"
+const charactersFolder = "assets/characters"
 
-	maleBlip   = "assets/sound/sfx-blipmale.wav"
-	femaleBlip = "assets/sound/sfx-blipfemale.wav"
-)
-
-// characterAssets lists the files needed to put someone on screen.
-type characterAssets struct {
-	Background    string
-	Bench         string
-	BenchCentered bool // the bench is otherwise aligned to the left edge
-	TalkGif       string
-	IdleGif       string
-	Blip          string // sound played while the character talks
-}
-
-var characters = map[string]characterAssets{
-	"phoenix": {
-		Background: "assets/bg/bg_left.png",
-		Bench:      "assets/fg/aj_bench_left.png",
-		TalkGif:    "assets/characters/phoenix/phoenix-normal-talk.gif",
-		IdleGif:    "assets/characters/phoenix/phoenix-normal-idle.gif",
-		Blip:       maleBlip,
-	},
-	"maya": {
-		Background:    "assets/bg/bg_center.png",
-		Bench:         "assets/fg/witness_stand.png",
-		BenchCentered: true,
-		TalkGif:       "assets/characters/maya/maya-normal-talk.gif",
-		IdleGif:       "assets/characters/maya/maya-normal-idle.gif",
-		Blip:          femaleBlip,
-	},
-	"klavier": {
-		Background: "assets/bg/bg_right.png",
-		Bench:      "assets/fg/aj_bench_right.png",
-		TalkGif:    "assets/characters/klavier/klavier-normal-talk.gif",
-		IdleGif:    "assets/characters/klavier/klavier-normal-idle.gif",
-		Blip:       maleBlip,
-	},
-}
-
-// Animation is a one-shot GIF with its sound effect.
-type Animation struct {
-	Gif   string
-	Sound string
-}
-
-var animations = map[string]Animation{
-	"phoenix-deskslam": {
-		Gif:   "assets/characters/phoenix/phoenix-deskslam.gif",
-		Sound: "assets/sound/sfx-deskslam.wav",
-	},
-	"klavier-guitar": {
-		Gif:   "assets/characters/klavier/klavier-guitar.gif",
-		Sound: "assets/sound/sfx-guitar.mp3",
-	},
-}
-
-// Character is someone on screen, with everything around them.
+// Character is someone who can appear in a video.
 type Character struct {
-	Background image.Image
-	Bench      image.Image
-	BenchX     int
-	Textbox    image.Image
-	Talk       *Sprites
-	Idle       *Sprites
-	Blip       string
+	Name       string // the one shown when they talk
+	Location   string // where they usually are
+	Blip       string // sound played while they talk
+	Poses      map[string]*Pose
+	Animations map[string]string // GIFs that are shown once
+
+	defaultPose string
 }
 
-var loadCharacter = memoize(func(name string) *Character {
-	assets, ok := characters[name]
-	if !ok {
-		log.Panicf("unknown character name: %s", name)
-	}
+// Pose is a way to look while on screen.
+type Pose struct {
+	TalkGif   string
+	IdleGif   string
+	StillIdle bool   // only the first image of IdleGif is used
+	Intro     string // animation shown before the pose; may be empty
+	CloseUp   bool   // the face fills the screen
+}
 
-	bench := decodeImage(assets.Bench)
-	benchX := 0
-	if assets.BenchCentered {
-		benchX = (sceneWidth - bench.Bounds().Dx()) / 2
+func (p *Pose) talk() *Sprites {
+	return loadSprites(p.TalkGif)
+}
+
+func (p *Pose) idle() *Sprites {
+	sprites := loadSprites(p.IdleGif)
+	if p.StillIdle {
+		return sprites.still()
 	}
-	return &Character{
-		Background: decodeImage(assets.Background),
-		Bench:      bench,
-		BenchX:     benchX,
-		Textbox:    decodeImage(textboxPath),
-		Talk:       decodeSprites(assets.TalkGif),
-		Idle:       decodeSprites(assets.IdleGif),
-		Blip:       assets.Blip,
+	return sprites
+}
+
+var characterConfigs = sync.OnceValue(func() map[string]string {
+	configs := make(map[string]string)
+	for name, path := range findFiles(charactersFolder, ".toml") {
+		if character, isConfig := strings.CutSuffix(name, "/config"); isConfig {
+			configs[character] = path
+		}
 	}
+	return configs
 })
 
-func findAnimation(name string) Animation {
-	animation, ok := animations[name]
-	if !ok {
-		log.Panicf("unknown animation name: %s", name)
+var loadCharacter = memoize(func(name string) *Character {
+	var config struct {
+		DisplayName string `toml:"display_name"`
+		Location    string `toml:"location"`
+		Gender      string `toml:"gender"`
+		Sprites     struct {
+			Neutral []string `toml:"neutral"`
+		} `toml:"sprites"`
 	}
-	return animation
+	path := choose("character", characterConfigs(), name)
+	if _, err := toml.DecodeFile(path, &config); err != nil {
+		log.Panicf("failed to read character from path %s: %v", path, err)
+	}
+
+	gifs := findFiles(charactersFolder+"/"+name, ".gif")
+	character := &Character{
+		Name:        config.DisplayName,
+		Location:    config.Location,
+		Blip:        findSound("blip" + config.Gender),
+		Poses:       findPoses(name, gifs),
+		Animations:  findAnimations(gifs),
+		defaultPose: "normal",
+	}
+	if character.Poses[character.defaultPose] == nil {
+		character.defaultPose = config.Sprites.Neutral[0]
+	}
+	return character
+})
+
+// pose returns the pose with that name, or the usual one if it is empty.
+func (c *Character) pose(name string) *Pose {
+	if name == "" {
+		name = c.defaultPose
+	}
+	return choose("pose of "+c.Name, c.Poses, name)
+}
+
+func (c *Character) animation(name string) *Sprites {
+	return loadSprites(choose("animation of "+c.Name, c.Animations, name))
+}
+
+// loops are the GIFs that are poses as well, despite not having "-talk" in
+// their name. They are true if the character is talking, and false if they show
+// something else that goes on in silence, such as laughing.
+var loops = map[string]bool{
+	"adrian-smiling":         true,
+	"bikini-disappointed":    true,
+	"bikini-laughing":        false,
+	"bikini-smiling":         true,
+	"desiree-happy":          true,
+	"godot-handondesk":       true,
+	"godot-handondesk-mug":   true,
+	"godot-heh":              true,
+	"godot-heh-mug":          true,
+	"godot-pointing":         true,
+	"godot-pointing-mug":     true,
+	"godot-zoom":             true,
+	"judge-thinking":         false,
+	"judge_brother-thinking": false,
+	"larry-sweating":         false,
+	"maya-sniffle":           false,
+	"ron-disappointed":       true,
+	"will-smiling":           false,
+}
+
+// findPoses finds the poses of a character by the names of their GIFs:
+//   - "maya-sad-talk" and "maya-sad-idle" are the pose "sad".
+//   - "victor-side-talk-2" is the pose "side-2", another way to talk in "side".
+//   - "max-toss1-in" goes before the pose "toss1".
+func findPoses(character string, gifs map[string]string) map[string]*Pose {
+	poses := make(map[string]*Pose)
+	for gif, path := range gifs {
+		name, variant, talks := strings.Cut(gif, "-talk")
+		if moves, isLoop := loops[gif]; isLoop {
+			talks = moves
+		} else if !talks {
+			continue
+		}
+
+		pose := &Pose{
+			TalkGif: path,
+			IdleGif: gifs[name+"-idle"],
+			CloseUp: strings.HasSuffix(name, "-zoom"),
+		}
+		if pose.IdleGif == "" {
+			pose.IdleGif = path
+			pose.StillIdle = talks
+		}
+		if intro := name + "-in"; gifs[intro] != "" {
+			pose.Intro = intro
+		}
+		poses[strings.TrimPrefix(name, character+"-")+variant] = pose
+	}
+	return poses
+}
+
+func findAnimations(gifs map[string]string) map[string]string {
+	animations := make(map[string]string)
+	for gif, path := range gifs {
+		if !strings.Contains(gif, "-talk") && !strings.HasSuffix(gif, "-idle") {
+			animations[gif] = path
+		}
+	}
+	return animations
+}
+
+// Cue is something that happens AtMs of an animation.
+type Cue struct {
+	AtMs  int
+	Sound string
+	Flash bool // the screen turns white
+	Shake bool // the screen shakes
+}
+
+// cues are the ones of the animations that are not silent.
+var cues = map[string][]Cue{
+	"adrian-damage":        {{Sound: "stab2", Shake: true}, {AtMs: 770, Sound: "shattering"}},
+	"armstrong-damage":     {{Sound: "damage2", Flash: true}},
+	"atmey-damage":         {{AtMs: 50, Sound: "damage2", Flash: true, Shake: true}},
+	"bikini-damage":        {{AtMs: 160, Sound: "stab2", Flash: true}},
+	"edgeworth-damage":     {{AtMs: 100, Sound: "stab2", Flash: true, Shake: true}},
+	"edgeworth-deskslam":   {{AtMs: 210, Sound: "deskslam"}},
+	"franziska-damage":     {{AtMs: 25, Sound: "stab", Flash: true, Shake: true}},
+	"franziska-whip":       {{AtMs: 690, Sound: "whip"}, {AtMs: 740, Sound: "whack", Flash: true}},
+	"godot-catch":          {{Sound: "slidin-cofe"}},
+	"godot-catch-steaming": {{Sound: "slidin-cofe"}},
+	"godot-chugs":          {{Sound: "chug"}},
+	"godot-damage":         {{Sound: "damage2", Flash: true, Shake: true}},
+	"godot-deskslam":       {{AtMs: 250, Sound: "deskslam"}},
+	"godot-deskslam-mug":   {{AtMs: 250, Sound: "gavel"}},
+	"godot-objection-mug":  {{AtMs: 210, Sound: "guilty", Flash: true}},
+	"godot-sips":           {{AtMs: 550, Sound: "chug"}},
+	"karma-snap":           {{AtMs: 420, Sound: "fwasshing", Flash: true}},
+	"killer-damage":        {{AtMs: 700, Sound: "loudbang"}, {AtMs: 2_160, Sound: "thud"}},
+	"klavier-damage":       {{Sound: "damage2", Flash: true}},
+	"klavier-guitar":       {{Sound: "guitar"}},
+	"klavier-pounds-in":    {{AtMs: 210, Sound: "deskslam"}},
+	"lotta-damage":         {{Sound: "stab", Flash: true}},
+	"maggey-salutes":       {{AtMs: 420, Sound: "swoop"}},
+	"max-toss1-in":         {{AtMs: 130, Sound: "maaagical2"}},
+	"max-toss2-in":         {{AtMs: 130, Sound: "maaagical2"}},
+	"maya-shock":           {{AtMs: 160, Sound: "stab", Flash: true}},
+	"moe-damage":           {{AtMs: 25, Sound: "stab", Shake: true}},
+	"oldbag-damage":        {{AtMs: 50, Sound: "stab2", Flash: true}},
+	"payne-damage":         {{AtMs: 25, Sound: "stab2", Flash: true, Shake: true}},
+	"phoenix-deskslam":     {{AtMs: 150, Sound: "deskslam"}},
+	"phoenix-ohshit":       {{AtMs: 840, Sound: "stab2", Flash: true}},
+	"redd-bragging":        {{AtMs: 430, Sound: "bling2"}},
+	"redd-breaks":          {{AtMs: 2_460, Sound: "deskslam"}},
+	"redd-damage":          {{Sound: "stab2", Flash: true}},
+	"regina-sparkles-in":   {{AtMs: 150, Sound: "maaagical2"}},
+}
+
+const (
+	soundsFolder       = "assets/sound"
+	songsFolder        = "assets/music"
+	exclamationsFolder = "assets/exclamations"
+)
+
+var sounds = sync.OnceValue(func() map[string]string {
+	sounds := make(map[string]string)
+	for name, path := range findFiles(soundsFolder, ".wav", ".mp3") {
+		sounds[strings.TrimPrefix(name, "sfx-")] = path
+	}
+	return sounds
+})
+
+// findSound returns the path of a sound effect.
+func findSound(name string) string {
+	return choose("sound", sounds(), name)
+}
+
+var songs = sync.OnceValue(func() map[string]string {
+	return findFiles(songsFolder, ".mp3")
+})
+
+// voices are the exclamations of each character, such as "objection-phoenix".
+var voices = sync.OnceValue(func() map[string]string {
+	return findFiles(exclamationsFolder, ".wav", ".mp3")
+})
+
+// Place is a part of the courtroom.
+type Place struct {
+	Background string
+	Bench      string // in front of whoever is there; may be empty
+	BenchX     int
+}
+
+// findPlaces returns the places where a scene can happen, with the given style
+// of benches.
+func findPlaces(bench string) map[string]Place {
+	benches := choose("bench", map[string]string{
+		"aj": "assets/fg/aj_bench_",
+		"pr": "assets/fg/pr_bench_",
+	}, bench)
+	return map[string]Place{
+		"left":    {Background: "assets/bg/bg_left.png", Bench: benches + "left.png"},
+		"center":  {Background: "assets/bg/bg_center.png", Bench: "assets/fg/witness_stand.png", BenchX: 32},
+		"right":   {Background: "assets/bg/bg_right.png", Bench: benches + "right.png"},
+		"judge":   {Background: "assets/bg/bg_judge.png"},
+		"counsel": {Background: "assets/bg/bg_counsel.png"},
+		"court":   {Background: "assets/bg/bg_court.png"},
+	}
 }

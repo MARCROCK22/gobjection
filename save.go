@@ -38,6 +38,8 @@ func (v *Video) Save(outputPath string) error {
 			"-ac", strconv.Itoa(audioChannels),
 			"-i", trackPath,
 			"-c:a", "aac",
+			// Lowers only what would be too loud when several sounds overlap.
+			"-af", "alimiter=limit=1:level=false:latency=true",
 		)
 	}
 
