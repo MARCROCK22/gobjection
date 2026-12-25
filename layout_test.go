@@ -44,7 +44,7 @@ func TestIsRTL(t *testing.T) {
 	for text, want := range map[string]bool{
 		"":                 false,
 		"123":              false,
-		"Says שלום and go":   false,
+		"Says שלום and go": false,
 		"Phoenix אמר שלום": true,
 		"Phoenix שלום":     false,
 		"اعتراض! Phoenix":  true,
