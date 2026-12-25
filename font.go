@@ -41,7 +41,7 @@ var textFont = sync.OnceValue(func() *Font {
 type Font struct {
 	main   typeface
 	world  typeface         // for Japanese, Korean and Greek
-	shaped *shapedfont.Face // for shapedScripts
+	shaped *shapedfont.Face // for the characters that isShaped
 
 	shaper      shaping.HarfbuzzShaper
 	shapedMasks map[shapedfont.GID]*image.Alpha // cache of shapedMask
@@ -93,7 +93,7 @@ func (t typeface) has(char rune) bool {
 	return t.glyphs.Index(char) != 0
 }
 
-// typefaceFor returns the typeface of a character that is not in shapedScripts.
+// typefaceFor returns the typeface of a character that is not shaped.
 // The main one has a few Greek and Japanese characters, but they are not used
 // because the words would mix both typefaces.
 func (f *Font) typefaceFor(char rune) typeface {
@@ -104,8 +104,14 @@ func (f *Font) typefaceFor(char rune) typeface {
 	return f.main
 }
 
+// isShaped tells whether the shaped typeface draws a character. Besides the ones
+// in shapedScripts, it draws the Chinese ones that are not used in Japanese.
+func (f *Font) isShaped(char rune) bool {
+	return unicode.Is(shapedScripts, char) || unicode.Is(unicode.Han, char) && !f.world.has(char)
+}
+
 func (f *Font) has(char rune) bool {
-	if unicode.Is(shapedScripts, char) {
+	if f.isShaped(char) {
 		_, ok := f.shaped.NominalGlyph(char)
 		return ok
 	}

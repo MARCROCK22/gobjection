@@ -40,6 +40,15 @@ func TestLayoutOrder(t *testing.T) {
 	}
 }
 
+func TestChinese(t *testing.T) {
+	// The last three are not used in Japanese.
+	for _, char := range "我有罪异议说" {
+		if !textFont().has(char) {
+			t.Errorf("%c is drawn as an empty box", char)
+		}
+	}
+}
+
 func TestIsRTL(t *testing.T) {
 	for text, want := range map[string]bool{
 		"":                 false,

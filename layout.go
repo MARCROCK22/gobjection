@@ -20,7 +20,7 @@ type Glyph struct {
 	Index  int             // position in the line of the character it belongs to
 	Offset fixed.Point26_6 // from the start of the line
 	Char   rune            // what to draw, unless it is Shaped
-	Shaped bool            // whether it belongs to shapedScripts
+	Shaped bool            // whether the shaped typeface draws it
 	ID     shapedfont.GID  // what to draw if it is Shaped
 }
 
@@ -39,7 +39,7 @@ func (r textRun) isRTL() bool {
 // direction of the paragraph that the line belongs to.
 func (f *Font) layout(line string, rtl bool) (glyphs []Glyph, width fixed.Int26_6) {
 	text := []rune(line)
-	for _, run := range visualRuns(text, rtl) {
+	for _, run := range f.visualRuns(text, rtl) {
 		if run.shaped {
 			glyphs, width = f.layoutShaped(glyphs, width, text, run)
 		} else {
@@ -100,7 +100,7 @@ func (f *Font) layoutShaped(glyphs []Glyph, x fixed.Int26_6, text []rune, run te
 }
 
 // visualRuns splits a line into runs, sorted from left to right.
-func visualRuns(text []rune, rtl bool) []textRun {
+func (f *Font) visualRuns(text []rune, rtl bool) []textRun {
 	direction := bidi.LeftToRight
 	if rtl {
 		direction = bidi.RightToLeft
@@ -126,7 +126,7 @@ func visualRuns(text []rune, rtl bool) []textRun {
 					level = 2
 				}
 			}
-			shaped := unicode.Is(shapedScripts, text[j])
+			shaped := f.isShaped(text[j])
 			if j == bidiRun.Start || level != runs[len(runs)-1].level || shaped != runs[len(runs)-1].shaped {
 				runs = append(runs, textRun{start: j, level: level, shaped: shaped})
 			}
