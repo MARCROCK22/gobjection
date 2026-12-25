@@ -59,35 +59,42 @@ func trimSpaces(text string) string {
 // single line for the next page.
 func cutPage(face font.Face, text string) (page, rest string) {
 	var lines []string
-	fromLastLine := ""
+	var ends []int // where each line ends in text
 	rest = text
 	for rest != "" && len(lines) < linesPerPage {
-		fromLastLine = rest
+		start := len(text) - len(rest)
 		var line string
 		line, rest = cutLine(face, rest)
 		lines = append(lines, line)
+		ends = append(ends, start+len(line))
+	}
+	if rest == "" {
+		return strings.Join(lines, "\n"), ""
 	}
 
-	if rest != "" {
-		last := len(lines) - 1
-		_, afterNextLine := cutLine(face, rest)
-		if end := lastSentenceEnd(fromLastLine, len(lines[last])); end > 0 {
-			lines[last], rest = fromLastLine[:end], fromLastLine[end+1:]
-		} else if afterNextLine == "" {
-			lines, rest = lines[:last], fromLastLine
+	last := len(ends) - 1
+	end := lastSentenceEnd(text, ends[last-1], ends[last])
+	if _, afterNextLine := cutLine(face, rest); end == 0 && afterNextLine == "" {
+		end = lastSentenceEnd(text, ends[last-2], ends[last-1])
+		if end == 0 {
+			end = ends[last-1]
 		}
 	}
-	return strings.Join(lines, "\n"), rest
+	if end == 0 {
+		return strings.Join(lines, "\n"), rest
+	}
+	page, _ = cutPage(face, text[:end])
+	return page, strings.TrimLeft(text[end:], " \n")
 }
 
-// lastSentenceEnd returns the position of the last space of text, up to limit,
-// that separates two sentences. It returns 0 if there is none.
-func lastSentenceEnd(text string, limit int) int {
+// lastSentenceEnd returns the last position between from and to where a
+// sentence of text ends, or 0 if there is none.
+func lastSentenceEnd(text string, from, to int) int {
 	last := 0
 	for _, match := range sentenceEnd.FindAllStringSubmatchIndex(text, -1) {
-		space := match[2]
-		if space <= limit && !abbreviation.MatchString(text[:space]) {
-			last = space
+		end := match[2]
+		if from <= end && end <= to && !abbreviation.MatchString(text[:end]) {
+			last = end
 		}
 	}
 	return last

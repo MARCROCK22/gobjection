@@ -48,6 +48,14 @@ func TestPaginate(t *testing.T) {
 			},
 		},
 		{
+			"not even when it is cut shorter",
+			"El testigo vio al acusado salir. Después cerró la puerta trasera del edificio y se marchó a su casa.",
+			[]string{
+				"El testigo vio al acusado salir.",
+				"Después cerró la puerta trasera\ndel edificio y se marchó a su\ncasa.",
+			},
+		},
+		{
 			"abbreviations and ellipses do not end a sentence",
 			"Con la venia, señoría, quisiera llamar al estrado a mi primer testigo... el Sr. Edgeworth, que estaba presente aquella noche en el lugar de los hechos.",
 			[]string{
