@@ -152,7 +152,7 @@ const (
 )
 
 var testimonyLettering = sync.OnceValue(func() *Lettering {
-	return loadLettering("assets/testimony_indicator/DINCondensed-Bold.ttf", LetteringOptions{
+	return loadLettering("assets/testimony_indicator/D-DINCondensed-Bold.ttf", LetteringOptions{
 		Size: 32, OtherSize: 32, Border: 2, Sharp: true,
 	})
 })
@@ -169,8 +169,8 @@ func drawTestimony(text string) image.Image {
 const verdictMaxWidth = 230
 
 var verdictLettering = sync.OnceValue(func() *Lettering {
-	return loadLettering("assets/verdict/DFMinchoStd-W12.otf", LetteringOptions{
-		Size: 70, OtherSize: 64, Border: 5,
+	return loadLettering("assets/verdict/NotoSerifJP-Black.otf", LetteringOptions{
+		Size: 66, OtherSize: 64, Border: 5,
 	})
 })
 
