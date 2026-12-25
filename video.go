@@ -21,7 +21,8 @@ type Video struct {
 // drawn the same.
 type Frame struct {
 	Scene
-	Text string
+	Page  Page
+	Typed int // how many characters of the page are visible
 }
 
 // Scene is a frame without its text.
@@ -64,37 +65,38 @@ func (v *Video) addAnimation(data Data) {
 func (v *Video) addDialog(data Data) {
 	character := loadCharacter(data.CharacterName)
 	elapsedMs := 0.0
-	addFrame := func(sprites *Sprites, text string) {
+	addFrame := func(sprites *Sprites, page Page, typed int) {
 		scene := Scene{Character: character, Sprite: sprites.loopAt(elapsedMs), Textbox: true}
-		v.frames = append(v.frames, Frame{Scene: scene, Text: text})
+		v.frames = append(v.frames, Frame{Scene: scene, Page: page, Typed: typed})
 		elapsedMs += frameMs
 	}
 
 	for _, page := range paginate(textFont(), data.Content) {
-		chars := []rune(page)
-		v.addBlips(character.Blip, len(chars))
+		steps := page.typingSteps()
+		letters := len(steps) - 1
+		v.addBlips(character.Blip, letters)
 
 		for typingMs := 0.0; ; typingMs += frameMs {
 			typed := int(typingMs / typingSpeedMs)
-			if typed >= len(chars) {
+			if typed >= letters {
 				break
 			}
-			addFrame(character.Talk, string(chars[:typed]))
+			addFrame(character.Talk, page, steps[typed])
 		}
 
 		// The step that completes the text has no frame of its own: the
 		// character is already idle by then.
 		elapsedMs += frameMs
 		for range int(pageIdleMs / frameMs) {
-			addFrame(character.Idle, page)
+			addFrame(character.Idle, page, steps[letters])
 		}
 	}
 }
 
-// addBlips plays a blip for every two characters typed from now on.
-func (v *Video) addBlips(path string, chars int) {
+// addBlips plays a blip for every two letters typed from now on.
+func (v *Video) addBlips(path string, letters int) {
 	startMs := v.durationMs()
-	for i := range chars / 2 {
+	for i := range letters / 2 {
 		v.addAudio(path, startMs+(2*i+1)*typingSpeedMs)
 	}
 }

@@ -3,8 +3,8 @@ package main
 import (
 	"regexp"
 	"strings"
-
-	"golang.org/x/image/font"
+	"unicode"
+	"unicode/utf8"
 )
 
 const (
@@ -22,7 +22,7 @@ var (
 	// sentenceEnd captures the punctuation at the end of a sentence that has
 	// another one after it. Japanese has no space in between, and a quote
 	// followed by "と" is not over yet.
-	sentenceEnd = regexp.MustCompile(`([.!?…]["'”’»)]*)[ \n][^\p{Ll}]|([。！？]+[」』）]*)[^。！？」』）と]`)
+	sentenceEnd = regexp.MustCompile(`([.!?…؟۔]["'”’»)]*)[ \n][^\p{Ll}]|([。！？]+[」』）]*)[^。！？」』）と]`)
 
 	// abbreviation matches texts whose final period does not end a sentence,
 	// such as "el Sr." or "J.".
@@ -35,19 +35,39 @@ const (
 	notLastInLine  = "「『（【〈《〔([“‘«¿¡"
 )
 
-// paginate splits content into pages: the texts that fit in the textbox at
-// once, with their lines separated by "\n". Line breaks in content are kept,
-// and every paragraph starts on a new page.
-func paginate(face *Font, content string) []string {
-	var pages []string
+// Page is a text that fits in the textbox at once.
+type Page struct {
+	Text string // lines separated by "\n"
+	RTL  bool   // whether it is read from right to left
+}
+
+// paginate splits content into pages. Line breaks in content are kept, and
+// every paragraph starts on a new page.
+func paginate(font *Font, content string) []Page {
+	var pages []Page
 	for _, paragraph := range blankLines.Split(content, -1) {
-		page, rest := "", trimSpaces(face.drawable(paragraph))
+		rtl := isRTL(paragraph)
+		text, rest := "", markThaiWords(trimSpaces(font.drawable(paragraph)))
 		for rest != "" {
-			page, rest = cutPage(face, rest)
-			pages = append(pages, page)
+			text, rest = cutPage(font, rest, rtl)
+			pages = append(pages, Page{Text: withoutWordBreaks(text), RTL: rtl})
 		}
 	}
 	return pages
+}
+
+// typingSteps returns how many characters are visible after typing each letter,
+// starting with none. Marks are typed along with the letter that they go on.
+func (p Page) typingSteps() []int {
+	steps := []int{0}
+	for i, char := range []rune(p.Text) {
+		if i > 0 && unicode.IsMark(char) {
+			steps[len(steps)-1] = i + 1
+		} else {
+			steps = append(steps, i+1)
+		}
+	}
+	return steps
 }
 
 // trimSpaces removes empty lines and leaves a single space between words.
@@ -64,14 +84,14 @@ func trimSpaces(text string) string {
 // cutPage splits text after the lines that fit in a page. To read better, the
 // page is cut shorter if it would end with the start of a sentence or leave a
 // single line for the next page.
-func cutPage(face font.Face, text string) (page, rest string) {
+func cutPage(font *Font, text string, rtl bool) (page, rest string) {
 	var lines []string
 	var ends []int // where each line ends in text
 	rest = text
 	for rest != "" && len(lines) < linesPerPage {
 		start := len(text) - len(rest)
 		var line string
-		line, rest = cutLine(face, rest)
+		line, rest = cutLine(font, rest, rtl)
 		lines = append(lines, line)
 		ends = append(ends, start+len(line))
 	}
@@ -81,7 +101,7 @@ func cutPage(face font.Face, text string) (page, rest string) {
 
 	last := len(ends) - 1
 	end := lastSentenceEnd(text, ends[last-1], ends[last])
-	if _, afterNextLine := cutLine(face, rest); end == 0 && afterNextLine == "" {
+	if _, afterNextLine := cutLine(font, rest, rtl); end == 0 && afterNextLine == "" {
 		end = lastSentenceEnd(text, ends[last-2], ends[last-1])
 		if end == 0 {
 			end = ends[last-1]
@@ -90,8 +110,8 @@ func cutPage(face font.Face, text string) (page, rest string) {
 	if end == 0 {
 		return strings.Join(lines, "\n"), rest
 	}
-	page, _ = cutPage(face, text[:end])
-	return page, strings.TrimLeft(text[end:], " \n")
+	page, _ = cutPage(font, text[:end], rtl)
+	return page, strings.TrimLeft(text[end:], " \n"+string(wordBreak))
 }
 
 // lastSentenceEnd returns the last position between from and to where a
@@ -109,27 +129,54 @@ func lastSentenceEnd(text string, from, to int) int {
 
 // cutLine splits text after its first line: up to a line break or the last word
 // that fits. A word is only split if it is wider than a whole line.
-func cutLine(face font.Face, text string) (line, rest string) {
+func cutLine(font *Font, text string, rtl bool) (line, rest string) {
+	line, rest, _ = strings.Cut(text, "\n")
 	end, next := 0, 0 // last place where the line can be cut
 	var previous rune
-	for i, char := range text {
-		if char == '\n' {
-			return text[:i], text[i+1:]
-		}
-		if char == ' ' {
-			end, next = i, i+1
-		} else if canCutBetween(previous, char) {
-			end, next = i, i
-		}
-		if font.MeasureString(face, text[:i]+string(char)).Floor() > maxLineWidth {
-			if end == 0 {
-				end, next = i, i
+	for i, char := range line + " " {
+		isSpace := char == ' ' || char == wordBreak
+		if isSpace || canCutBetween(previous, char) {
+			if !fitsInLine(font, line[:i], rtl) {
+				if end == 0 {
+					end = cutWord(font, line[:i], rtl)
+					next = end
+				}
+				return text[:end], text[next:]
 			}
-			return text[:end], text[next:]
+			end, next = i, i
+			if isSpace {
+				next += utf8.RuneLen(char)
+			}
 		}
 		previous = char
 	}
-	return text, ""
+	return line, rest
+}
+
+// cutWord returns where to split a word that is wider than a line, without
+// separating marks and Thai vowels from their letter.
+func cutWord(font *Font, word string, rtl bool) int {
+	end := len(word)
+	var previous rune
+	for i, char := range word {
+		if i > 0 && canCutThai(previous, char) {
+			if end < len(word) && !fitsInLine(font, word[:i], rtl) {
+				break
+			}
+			end = i
+		}
+		previous = char
+	}
+	return end
+}
+
+func fitsInLine(font *Font, text string, rtl bool) bool {
+	_, width := font.layout(withoutWordBreaks(text), rtl)
+	return width.Floor() <= maxLineWidth
+}
+
+func withoutWordBreaks(text string) string {
+	return strings.ReplaceAll(text, string(wordBreak), "")
 }
 
 // canCutBetween tells whether a line can be cut between two characters that

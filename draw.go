@@ -4,9 +4,10 @@ import (
 	"image"
 	"io"
 	"strings"
+	"unicode/utf8"
 
-	"github.com/fogleman/gg"
 	"golang.org/x/image/draw"
+	"golang.org/x/image/math/fixed"
 )
 
 const (
@@ -19,7 +20,7 @@ const (
 	videoWidth  = sceneWidth * sceneScale
 	videoHeight = sceneHeight * sceneScale
 
-	textX      = 36
+	textX      = 36  // distance to the side where lines start
 	textY      = 300 // baseline of the first line
 	lineHeight = 30
 )
@@ -27,17 +28,13 @@ const (
 // Painter draws frames, reusing everything it can from the previous ones.
 type Painter struct {
 	canvas *image.RGBA
-	text   *gg.Context // draws on canvas
-	last   Frame       // what canvas currently shows
+	last   Frame // what canvas currently shows
 	scenes map[Scene]*image.RGBA
 }
 
 func NewPainter() *Painter {
 	canvas := image.NewRGBA(image.Rect(0, 0, videoWidth, videoHeight))
-	text := gg.NewContextForRGBA(canvas)
-	text.SetFontFace(textFont())
-	text.SetHexColor("#fff")
-	return &Painter{canvas: canvas, text: text, scenes: make(map[Scene]*image.RGBA)}
+	return &Painter{canvas: canvas, scenes: make(map[Scene]*image.RGBA)}
 }
 
 // WriteFrames writes the frames to w as raw RGBA pixels.
@@ -61,10 +58,27 @@ func (p *Painter) Paint(frame Frame) *image.RGBA {
 	p.last = frame
 
 	copy(p.canvas.Pix, p.scene(frame.Scene).Pix)
-	for i, line := range strings.Split(frame.Text, "\n") {
-		p.text.DrawString(line, textX, float64(textY+i*lineHeight))
-	}
+	p.drawText(frame.Page, frame.Typed)
 	return p.canvas
+}
+
+// drawText draws the first characters of a page. The place of each one depends
+// on the whole line, so that they do not move while the rest is typed.
+func (p *Painter) drawText(page Page, typed int) {
+	font := textFont()
+	for i, line := range strings.Split(page.Text, "\n") {
+		glyphs, width := font.layout(line, page.RTL)
+		origin := fixed.P(textX, textY+i*lineHeight)
+		if page.RTL {
+			origin.X = fixed.I(videoWidth-textX) - width
+		}
+		for _, glyph := range glyphs {
+			if glyph.Index < typed {
+				font.draw(p.canvas, origin, glyph)
+			}
+		}
+		typed -= utf8.RuneCountInString(line) + 1 // and the line break
+	}
 }
 
 func (p *Painter) scene(scene Scene) *image.RGBA {

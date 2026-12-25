@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"image"
 	"log"
 	"os"
@@ -8,26 +9,55 @@ import (
 	"sync"
 	"unicode"
 
+	shapedfont "github.com/go-text/typesetting/font"
+	"github.com/go-text/typesetting/font/opentype"
+	"github.com/go-text/typesetting/shaping"
 	"github.com/golang/freetype/truetype"
+	"golang.org/x/image/draw"
 	"golang.org/x/image/font"
 	"golang.org/x/image/math/fixed"
+	"golang.org/x/image/vector"
 	"golang.org/x/text/unicode/norm"
+)
+
+// These sizes make each dot of the fonts take 2x2 pixels, like the sprites.
+const (
+	worldSize  = 32
+	shapedSize = 32
 )
 
 // textFont is the font of the textbox. It is not safe for concurrent use.
 var textFont = sync.OnceValue(func() *Font {
 	return &Font{
-		typeface: loadTypeface("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf", 30),
-		// At this size, each dot of the font takes 2x2 pixels, like the sprites.
-		world: loadTypeface("assets/textbox/font/igiari/Galmuri11.ttf", 32),
+		main:   loadTypeface("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf", 30),
+		world:  loadTypeface("assets/textbox/font/igiari/Galmuri11.ttf", worldSize),
+		shaped: loadShapedTypeface("assets/textbox/font/unifont/unifont.otf"),
+
+		shapedMasks: make(map[shapedfont.GID]*image.Alpha),
 	}
 })
 
-// Font is a font.Face that uses another typeface for the scripts that the main
-// one lacks.
+// Font draws each script with the typeface that suits it.
 type Font struct {
-	typeface          // the main one
-	world    typeface // for Japanese, Korean and Greek
+	main   typeface
+	world  typeface         // for Japanese, Korean and Greek
+	shaped *shapedfont.Face // for shapedScripts
+
+	shaper      shaping.HarfbuzzShaper
+	shapedMasks map[shapedfont.GID]*image.Alpha // cache of shapedMask
+}
+
+// shapedScripts are the blocks of Hebrew, Arabic and Thai. How their characters
+// look and where they go depends on the ones next to them.
+var shapedScripts = &unicode.RangeTable{
+	R16: []unicode.Range16{
+		{Lo: 0x0590, Hi: 0x06ff, Stride: 1}, // Hebrew and Arabic
+		{Lo: 0x0750, Hi: 0x077f, Stride: 1}, // more Arabic
+		{Lo: 0x0e00, Hi: 0x0e7f, Stride: 1}, // Thai
+		{Lo: 0x200c, Hi: 0x200c, Stride: 1}, // separates letters in Persian
+		{Lo: 0xfb1d, Hi: 0xfdff, Stride: 1}, // Hebrew and Arabic ligatures
+		{Lo: 0xfe70, Hi: 0xfefc, Stride: 1}, // Arabic letters with a fixed shape
+	},
 }
 
 type typeface struct {
@@ -36,50 +66,50 @@ type typeface struct {
 }
 
 func loadTypeface(path string, size float64) typeface {
-	data, err := os.ReadFile(path)
-	if err != nil {
-		log.Panicf("failed to read font from path %s: %v", path, err)
-	}
-	glyphs, err := truetype.Parse(data)
+	glyphs, err := truetype.Parse(readFont(path))
 	if err != nil {
 		log.Panicf("failed to parse font from path %s: %v", path, err)
 	}
 	return typeface{Face: truetype.NewFace(glyphs, &truetype.Options{Size: size}), glyphs: glyphs}
 }
 
+func loadShapedTypeface(path string) *shapedfont.Face {
+	face, err := shapedfont.ParseTTF(bytes.NewReader(readFont(path)))
+	if err != nil {
+		log.Panicf("failed to parse font from path %s: %v", path, err)
+	}
+	return face
+}
+
+func readFont(path string) []byte {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		log.Panicf("failed to read font from path %s: %v", path, err)
+	}
+	return data
+}
+
 func (t typeface) has(char rune) bool {
 	return t.glyphs.Index(char) != 0
 }
 
-// typefaceFor returns the typeface that draws char. The main one has a few
-// Greek and Japanese characters, but they are not used because the words would
-// mix both typefaces.
+// typefaceFor returns the typeface of a character that is not in shapedScripts.
+// The main one has a few Greek and Japanese characters, but they are not used
+// because the words would mix both typefaces.
 func (f *Font) typefaceFor(char rune) typeface {
 	foreign := isCJK(char) || unicode.In(char, unicode.Greek, unicode.Hangul)
-	if f.world.has(char) && (foreign || !f.typeface.has(char)) {
+	if f.world.has(char) && (foreign || !f.main.has(char)) {
 		return f.world
 	}
-	return f.typeface
+	return f.main
 }
 
-func (f *Font) Glyph(dot fixed.Point26_6, char rune) (image.Rectangle, image.Image, image.Point, fixed.Int26_6, bool) {
-	return f.typefaceFor(char).Glyph(dot, char)
-}
-
-func (f *Font) GlyphBounds(char rune) (fixed.Rectangle26_6, fixed.Int26_6, bool) {
-	return f.typefaceFor(char).GlyphBounds(char)
-}
-
-func (f *Font) GlyphAdvance(char rune) (fixed.Int26_6, bool) {
-	return f.typefaceFor(char).GlyphAdvance(char)
-}
-
-func (f *Font) Kern(left, right rune) fixed.Int26_6 {
-	typeface := f.typefaceFor(left)
-	if typeface != f.typefaceFor(right) {
-		return 0
+func (f *Font) has(char rune) bool {
+	if unicode.Is(shapedScripts, char) {
+		_, ok := f.shaped.NominalGlyph(char)
+		return ok
 	}
-	return typeface.Kern(left, right)
+	return f.typefaceFor(char).has(char)
 }
 
 // drawable removes what would be drawn as an empty box, such as emojis and
@@ -88,11 +118,68 @@ func (f *Font) Kern(left, right rune) fixed.Int26_6 {
 func (f *Font) drawable(text string) string {
 	// NFC joins letters with their accents, which the font only has together.
 	return strings.Map(func(char rune) rune {
-		if f.typefaceFor(char).has(char) || unicode.IsSpace(char) || unicode.In(char, unicode.L, unicode.N) {
+		if f.has(char) || unicode.IsSpace(char) || unicode.In(char, unicode.L, unicode.N) {
 			return char
 		}
 		return -1
 	}, norm.NFC.String(text))
+}
+
+// draw draws a glyph of a line that starts at origin.
+func (f *Font) draw(dst draw.Image, origin fixed.Point26_6, glyph Glyph) {
+	dot := origin.Add(glyph.Offset)
+	if glyph.Shaped {
+		mask := f.shapedMask(glyph.ID)
+		// Whole pixels keep the dots of the font sharp.
+		position := mask.Bounds().Add(image.Pt(dot.X.Round(), dot.Y.Round()))
+		draw.DrawMask(dst, position, image.White, image.Point{}, mask, mask.Bounds().Min, draw.Over)
+		return
+	}
+	position, mask, maskPoint, _, ok := f.typefaceFor(glyph.Char).Glyph(dot, glyph.Char)
+	if ok {
+		draw.DrawMask(dst, position, image.White, image.Point{}, mask, maskPoint, draw.Over)
+	}
+}
+
+// shapedMask returns the shape of a glyph of the shaped typeface, with its dot
+// at (0, 0).
+func (f *Font) shapedMask(id shapedfont.GID) *image.Alpha {
+	if mask, ok := f.shapedMasks[id]; ok {
+		return mask
+	}
+
+	const margin = 2 * shapedSize // enough for any glyph in any direction
+	mask := image.NewAlpha(image.Rect(-margin, -margin, margin, margin))
+	f.shapedMasks[id] = mask
+	outline, ok := f.shaped.GlyphData(id).(shapedfont.GlyphOutline)
+	if !ok {
+		return mask
+	}
+
+	scale := shapedSize / float32(f.shaped.Upem())
+	point := func(p opentype.SegmentPoint) (x, y float32) {
+		return margin + p.X*scale, margin - p.Y*scale
+	}
+	raster := vector.NewRasterizer(2*margin, 2*margin)
+	for _, segment := range outline.Segments {
+		x1, y1 := point(segment.Args[0])
+		x2, y2 := point(segment.Args[1])
+		x3, y3 := point(segment.Args[2])
+		switch segment.Op {
+		case opentype.SegmentOpMoveTo:
+			raster.ClosePath()
+			raster.MoveTo(x1, y1)
+		case opentype.SegmentOpLineTo:
+			raster.LineTo(x1, y1)
+		case opentype.SegmentOpQuadTo:
+			raster.QuadTo(x1, y1, x2, y2)
+		case opentype.SegmentOpCubeTo:
+			raster.CubeTo(x1, y1, x2, y2, x3, y3)
+		}
+	}
+	raster.ClosePath()
+	raster.Draw(mask, mask.Bounds(), image.Opaque, image.Point{})
+	return mask
 }
 
 // isCJK tells whether char is a kanji, a kana or their punctuation, which are

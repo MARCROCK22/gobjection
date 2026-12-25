@@ -2,6 +2,7 @@ package main
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -94,13 +95,46 @@ func TestPaginate(t *testing.T) {
 				"Ο μάρτυρας είδε τον\nκατηγορούμενο.",
 			},
 		},
+		{
+			"Arabic questions end sentences too",
+			"هل رأى الشاهد المتهم وهو يخرج من الباب الخلفي للمبنى في تلك الليلة المظلمة؟ لا أصدق ذلك أبدا يا سيدي القاضي.",
+			[]string{
+				"هل رأى الشاهد المتهم وهو يخرج\nمن الباب الخلفي للمبنى في تلك\nالليلة المظلمة؟",
+				"لا أصدق ذلك أبدا يا سيدي\nالقاضي.",
+			},
+		},
+		{
+			"Thai is cut between words",
+			"พยานบอกว่าเห็นจำเลยออกจากอาคารทางประตูหลังตอนเที่ยงคืนแต่ฉันไม่เชื่อเลย",
+			[]string{"พยานบอกว่าเห็นจำเลยออกจาก\nอาคารทางประตูหลังตอนเที่ยงคืนแต่\nฉันไม่เชื่อเลย"},
+		},
 	}
 
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			if got := paginate(textFont(), test.content); !slices.Equal(got, test.want) {
+			var got []string
+			for _, page := range paginate(textFont(), test.content) {
+				got = append(got, page.Text)
+			}
+			if !slices.Equal(got, test.want) {
 				t.Errorf("got %q\nwant %q", got, test.want)
 			}
 		})
+	}
+}
+
+func TestLongWordKeepsVowels(t *testing.T) {
+	word := strings.Repeat("ฃำ", 100) // not a real word, so it is not divided
+	text := ""
+	for _, page := range paginate(textFont(), word) {
+		for line := range strings.SplitSeq(page.Text, "\n") {
+			if strings.HasPrefix(line, "ำ") {
+				t.Errorf("line %q starts with the vowel of the previous one", line)
+			}
+			text += line
+		}
+	}
+	if text != word {
+		t.Errorf("got %q, want %q", text, word)
 	}
 }
