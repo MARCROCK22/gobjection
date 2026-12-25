@@ -4,45 +4,45 @@
 
 # gobjection
 
-Convierte un guion en JSON en un video al estilo de *Ace Attorney*, con personajes,
-animaciones, música, efectos de sonido, pruebas y veredictos.
+Turns a JSON script into a video in the style of *Ace Attorney*, with characters, animations,
+music, sound effects, evidence and verdicts.
 
-<img src="assets/repo/demo.gif" alt="Un juicio de ejemplo" width="512">
+<img src="assets/repo/demo.gif" alt="An example trial" width="512">
 
 </div>
 
-## Requisitos
+## Requirements
 
-- [Go](https://go.dev/dl/) 1.27.5 o superior.
-- [FFmpeg](https://ffmpeg.org/download.html) con `libx264`, instalado y en el `PATH`.
+- [Go](https://go.dev/dl/) 1.27.5 or later.
+- [FFmpeg](https://ffmpeg.org/download.html) with `libx264`, installed and in the `PATH`.
 
-## Uso
+## Usage
 
 ```sh
 git clone https://github.com/MARCROCK22/gobjection
 cd gobjection
-go run . guion.json salida.mp4
+go run . script.json output.mp4
 ```
 
-Si no indicas la salida, crea `output.mp4`. Hay que ejecutarlo desde la carpeta del proyecto,
-porque ahí busca la carpeta `assets`.
+The output is `output.mp4` by default. Run it from the folder of the project, because that is
+where it looks for the `assets` folder.
 
-## Tu primer guion
+## Your first script
 
-Este es el guion del video de arriba. Guárdalo como `guion.json` en la carpeta del proyecto:
+This is the script of the video above. Save it as `script.json` in the folder of the project:
 
 ```json
 {
   "data": [
     {"kind": "music", "content": "pwr/trial"},
     {"kind": "gavel", "times": 2},
-    {"kind": "dialog", "character_name": "judge", "content": "¿Está lista la defensa?"},
+    {"kind": "dialog", "character_name": "judge", "content": "Is the defense ready?"},
     {"kind": "animation", "character_name": "phoenix", "animation_name": "phoenix-deskslam"},
     {
       "kind": "dialog",
       "character_name": "phoenix",
       "pose": "document",
-      "content": "¡Este gopher es inocente!",
+      "content": "This gopher is innocent!",
       "evidence": "assets/repo/gopher-phoenix.png"
     },
     {"kind": "exclamation", "content": "objection", "character_name": "edgeworth"},
@@ -50,79 +50,79 @@ Este es el guion del video de arriba. Guárdalo como `guion.json` en la carpeta 
       "kind": "dialog",
       "character_name": "edgeworth",
       "pose": "pointing",
-      "content": "¡Ese gopher no comprueba sus errores!"
+      "content": "That gopher doesn't check its errors!"
     },
     {"kind": "music"},
-    {"kind": "dialog", "character_name": "judge", "content": "Declaro al acusado..."},
-    {"kind": "verdict", "content": "Culpable", "guilty": true}
+    {"kind": "dialog", "character_name": "judge", "content": "This court finds the defendant..."},
+    {"kind": "verdict", "content": "Guilty", "guilty": true}
   ]
 }
 ```
 
-## El guion
+## The script
 
-`data` es la lista de lo que pasa en el video, en orden. El `kind` de cada entrada decide
-qué otros campos usa:
+`data` is the list of what happens in the video, in order. The `kind` of each entry decides
+which other fields it uses:
 
-| `kind` | Qué hace | Campos |
+| `kind` | What it does | Fields |
 |---|---|---|
-| `dialog` | Un personaje dice `content` | `character_name`, `content`, `pose`, `name`, `evidence`, `location`, `pan` |
-| `animation` | Un personaje hace una animación, con sus sonidos | `character_name`, `animation_name`, `location`, `pan` |
-| `exclamation` | Un grito: `objection`, `holdit`, `takethat` o `ridiculous` | `content`, `character_name` (de quién es la voz) |
-| `scene` | Muestra un lugar vacío durante dos segundos | `location` (por defecto, `court`) |
-| `gavel` | El juez golpea con el mazo | `times` (por defecto, 1) |
-| `verdict` | Las letras de `content` caen de una en una; mejor que sea corto | `content`, `guilty` |
-| `testimony` | `content` parpadea en una esquina hasta el siguiente `testimony` | `content` (sin él, solo quita el anterior) |
-| `music` | Repite una canción hasta el siguiente `music` | `content` (sin él, solo para la anterior) |
-| `sound` | Reproduce un efecto a la vez que lo siguiente | `content` |
+| `dialog` | A character says `content` | `character_name`, `content`, `pose`, `name`, `evidence`, `location`, `pan` |
+| `animation` | A character does an animation, with its sounds | `character_name`, `animation_name`, `location`, `pan` |
+| `exclamation` | A shout: `objection`, `holdit`, `takethat` or `ridiculous` | `content`, `character_name` (whose voice it is) |
+| `scene` | Shows an empty place for two seconds | `location` (`court` by default) |
+| `gavel` | The judge bangs the gavel | `times` (1 by default) |
+| `verdict` | The letters of `content` slam in one by one, or word by word if it is not `guilty`; keep it short | `content`, `guilty` |
+| `testimony` | `content` blinks in a corner until the next `testimony` | `content` (without it, it only removes the previous one) |
+| `music` | Loops a song until the next `music` | `content` (without it, it only stops the previous one) |
+| `sound` | Plays a sound effect along with what comes next | `content` |
 
-Los campos con más detalles:
+More about some of the fields:
 
-- **`name`** es el nombre que sale sobre el texto, si no quieres el del personaje.
-- **`pose`** depende de cada personaje. Si no la pones, usa la habitual.
-- **`evidence`** es la ruta de una imagen, a partir de la carpeta del guion.
-- **`location`** es `left`, `center`, `right`, `judge`, `counsel` (junto a la defensa) o
-  `court` (la sala desde lejos). Si no lo pones, es el sitio habitual del personaje.
-- **`pan`** desplaza la cámara hasta el personaje en lugar de cortar. Funciona entre `left`,
-  `center` y `right`.
-- **`guilty`** pone el veredicto en negro y más lento.
+- **`name`** is the name shown above the text, if you don't want the one of the character.
+- **`pose`** depends on the character. Without it, they use their usual one.
+- **`evidence`** is the path of an image, relative to the folder of the script.
+- **`location`** is `left`, `center`, `right`, `judge`, `counsel` (next to the defense) or
+  `court` (the courtroom from afar). By default, it is the usual place of the character.
+- **`pan`** moves the camera to the character instead of cutting. It works between `left`,
+  `center` and `right`.
+- **`guilty`** makes the verdict black and slower.
 
-Junto a `data` puedes poner `"bench": "pr"` para usar las mesas de *Phoenix Wright* en lugar
-de las de *Apollo Justice* (`"aj"`).
+Next to `data` you can set `"bench": "pr"` to use the benches of *Phoenix Wright* instead of the
+ones of *Apollo Justice* (`"aj"`).
 
-El texto se reparte solo en líneas y páginas. Además del alfabeto latino, admite griego,
-cirílico, chino, japonés, coreano, árabe, hebreo y tailandés. Los emojis no se dibujan.
+The text is split into lines and pages automatically. Besides the Latin alphabet, it supports
+Greek, Cyrillic, Chinese, Japanese, Korean, Arabic, Hebrew and Thai. Emojis are not drawn.
 
-### Poses automáticas
+### Automatic poses
 
-Con `"auto_pose": true` junto a `data`, los diálogos sin `pose` usan una que pega con lo que se
-dice: positiva, neutral o negativa. El mismo texto siempre recibe la misma pose.
+With `"auto_pose": true` next to `data`, the dialogs without a `pose` use one that suits what
+they say: positive, neutral or negative. The same text always gets the same pose.
 
-Lo decide [un modelo multilingüe](https://huggingface.co/cardiffnlp/twitter-xlm-roberta-base-sentiment),
-el mismo de [objection_engine](https://github.com/LuisMayo/objection_engine), que funciona en tu
-ordenador y sin conexión. Es opcional y hay que descargarlo una vez, unos 380 MB como mucho:
+This is decided by [a multilingual model](https://huggingface.co/cardiffnlp/twitter-xlm-roberta-base-sentiment),
+the same one as [objection_engine](https://github.com/LuisMayo/objection_engine), which runs on
+your computer without a connection. It is optional and has to be downloaded once, 380 MB at most:
 
 ```sh
 go run . -download-model
 ```
 
-Se guarda en `models/sentiment`; para quitarlo, borra esa carpeta. No entiende bien el
-sarcasmo, así que pon tú la `pose` donde importe.
+It is saved in `models/sentiment`; delete that folder to remove it. It is not good at sarcasm, so
+set the `pose` yourself where it matters.
 
-### Si algo está mal
+### If something is wrong
 
-El programa suele decir en qué línea del JSON o en qué entrada está el error. Si un nombre no
-existe, muestra los que sí. Es la forma más rápida de ver las poses de un personaje:
+The program usually tells you which line of the JSON or which entry has the error. If a name does
+not exist, it lists the ones that do. It is the fastest way to see the poses of a character:
 
 ```
-unknown pose of Phoenix: "triste". It can be: coffee, confident, document, handsondesk, normal, pointing, sheepish, sweating, thinking, zoom
+unknown pose of Phoenix: "sad". It can be: coffee, confident, document, handsondesk, normal, pointing, sheepish, sweating, thinking, zoom
 it happened in the entry 2 of the script, a "dialog"
 ```
 
-## Qué hay disponible
+## What is available
 
 <details>
-<summary><b>Personajes de los juegos</b> (54)</summary>
+<summary><b>Characters of the games</b> (54)</summary>
 
 `acro`, `adrian`, `angel`, `april`, `armstrong`, `atmey`, `bentrilo`, `bikini`, `cody`, `dahlia`,
 `dee`, `desiree`, `edgeworth`, `ema`, `franziska`, `gant`, `godot`, `grossberg`, `gumshoe`,
@@ -131,23 +131,23 @@ it happened in the entry 2 of the script, a "dialog"
 `phoenix`, `polly`, `redd`, `regina`, `ron`, `sahwit`, `sal`, `terry`, `tigre`, `victor`,
 `viola`, `wellington`, `will`, `yanni`
 
-Las animaciones de cada uno son los GIF de `assets/characters/<personaje>` que no llevan
-`-talk` ni terminan en `-idle`, como `phoenix-deskslam`.
+The animations of each one are the GIFs of `assets/characters/<character>` that neither contain
+`-talk` nor end in `-idle`, such as `phoenix-deskslam`.
 
 </details>
 
 <details>
-<summary><b>Personajes propios</b> (2)</summary>
+<summary><b>Custom characters</b> (2)</summary>
 
 `chiko`, `claude`
 
-No son de los juegos, así que están aparte, en `assets/custom_characters`. Se usan igual que los
-demás.
+They are not from the games, so they are kept apart, in `assets/custom_characters`. They are used
+like the others.
 
 </details>
 
 <details>
-<summary><b>Canciones</b></summary>
+<summary><b>Songs</b></summary>
 
 `cross-moderato`, `jfa/cross-moderato`, `jfa/objection`, `jfa/press`, `jfa/trial`, `pursuit`,
 `pwr/cross-moderato`, `pwr/objection`, `pwr/press`, `pwr/trial`, `tat/cross-moderato`,
@@ -156,7 +156,7 @@ demás.
 </details>
 
 <details>
-<summary><b>Efectos de sonido</b></summary>
+<summary><b>Sound effects</b></summary>
 
 `badum`, `bang`, `bip`, `bip2`, `bip3`, `bleep`, `bling2`, `blink`, `blipfemale`, `blipmale`,
 `bvvt`, `cancel`, `chug`, `crowdgoeswhile`, `damage1`, `damage2`, `deskslam`, `dink`, `dogbark`,
@@ -175,46 +175,46 @@ demás.
 </details>
 
 <details>
-<summary><b>Voces de los gritos</b></summary>
+<summary><b>Voices of the shouts</b></summary>
 
 - `holdit`: `apollo`, `edgeworth`, `mia`, `phoenix`
 - `objection`: `apollo`, `edgeworth`, `godot`, `karma`, `klavier`, `kristoph`, `mia`, `payne`, `phoenix`
 - `takethat`: `apollo`, `edgeworth`, `mia`, `phoenix`
 
-Si el personaje no tiene voz para un grito, suena una genérica.
+If a character has no voice for a shout, a generic one is used.
 
 </details>
 
-## Añadir un personaje
+## Adding a character
 
-No hace falta tocar el código. Crea la carpeta `assets/custom_characters/<personaje>`, con un
-nombre que no tenga otro personaje, y sus GIF de 256×192 con fondo transparente:
+There is no need to touch the code. Create the folder `assets/custom_characters/<character>`, with
+a name that no other character has, and put in it 256×192 GIFs with a transparent background:
 
-- `<personaje>-<pose>-talk.gif`, mientras habla.
-- `<personaje>-<pose>-idle.gif`, cuando termina de hablar.
-- `<personaje>-<animación>.gif`, para sus animaciones.
+- `<character>-<pose>-talk.gif`, while they talk.
+- `<character>-<pose>-idle.gif`, when they finish talking.
+- `<character>-<animation>.gif`, for their animations.
 
-Y un `config.toml`:
+And a `config.toml`:
 
 ```toml
 display_name = "Gopher"
-location = "center" # donde aparece si el guion no lo dice
-gender = "male"     # sonido al hablar: "male" o "female"
+location = "center" # where they appear if the script doesn't say it
+gender = "male"     # sound when talking: "male" or "female"
 
 [sprites]
-neutral = ["normal"] # la primera es la habitual si no tiene una pose "normal"
-positive = []        # estas dos solo las usa auto_pose
+neutral = ["normal"] # the first one is the usual one if there is no "normal" pose
+positive = []        # only auto_pose uses these two
 negative = []
 ```
 
-## Desarrollo
+## Development
 
 ```sh
 go vet .
 go test .
 ```
 
-## Aviso
+## Notice
 
-Es un proyecto de fans, sin relación con Capcom. *Ace Attorney*, sus personajes, su música y
-sus voces pertenecen a Capcom.
+This is a fan project, not affiliated with Capcom. *Ace Attorney*, its characters, its music and
+its voices belong to Capcom.

@@ -113,7 +113,7 @@ func downloadMissing(path, url, sum string) error {
 		return fmt.Errorf("download %s: %s", url, response.Status)
 	}
 
-	log.Printf("Descargando %s (%d MB)...", filepath.Base(path), response.ContentLength/1_000_000)
+	log.Printf("Downloading %s (%d MB)...", filepath.Base(path), response.ContentLength/1_000_000)
 	hash := sha256.New()
 	return writeFile(path, io.TeeReader(response.Body, hash), func() error {
 		if got := hex.EncodeToString(hash.Sum(nil)); got != sum {

@@ -13,27 +13,59 @@ func TestPaginate(t *testing.T) {
 		want    []string
 	}{
 		{"nothing to say", " \n\n ", nil},
-		{"one line", "¡Protesto!", []string{"¡Protesto!"}},
+		{"one line", "Objection!", []string{"Objection!"}},
 		{
 			"words are not split between lines",
-			"El testigo afirma que vio al acusado salir por la puerta de atrás corriendo",
-			[]string{"El testigo afirma que vio al\nacusado salir por la puerta de\natrás corriendo"},
+			"The witness says that she saw the defendant running out of the back door",
+			[]string{"The witness says that she saw\nthe defendant running out of\nthe back door"},
 		},
 		{
 			"unless they are wider than a line",
-			"Digo NOOOOOOOOOOOOOOOOOOOOOOOO y ya",
-			[]string{"Digo\nNOOOOOOOOOOOOOOOOOO\nOOOOOO y ya"},
+			"I say NOOOOOOOOOOOOOOOOOOOOOOOO and go",
+			[]string{"I say\nNOOOOOOOOOOOOOOOOOO\nOOOOOO and go"},
 		},
 		{
 			"the last page does not have a single line",
-			"El testigo afirma que vio al acusado salir por la puerta trasera del edificio antes de medianoche.",
+			"The witness says that she saw the defendant leave through the back door of the building before midnight.",
 			[]string{
-				"El testigo afirma que vio al\nacusado salir por la puerta",
-				"trasera del edificio antes de\nmedianoche.",
+				"The witness says that she saw\nthe defendant leave through the",
+				"back door of the building before\nmidnight.",
 			},
 		},
 		{
 			"unless it is a whole sentence",
+			"The witness says that she saw the defendant running out of the back door last night. I don't believe it!",
+			[]string{
+				"The witness says that she saw\nthe defendant running out of\nthe back door last night.",
+				"I don't believe it!",
+			},
+		},
+		{
+			"a page does not end with the start of a sentence",
+			"The witness says that she saw the defendant running out of the back door last night. I don't believe it, because it was already locked.",
+			[]string{
+				"The witness says that she saw\nthe defendant running out of\nthe back door last night.",
+				"I don't believe it, because it\nwas already locked.",
+			},
+		},
+		{
+			"not even when it is cut shorter",
+			"The witness saw the defendant. Then he locked the back door of the building and walked home as if nothing had happened.",
+			[]string{
+				"The witness saw the defendant.",
+				"Then he locked the back door\nof the building and walked home\nas if nothing had happened.",
+			},
+		},
+		{
+			"abbreviations and ellipses do not end a sentence",
+			"With your permission, Your Honor, I would like to call my next witness... a Mr. Edgeworth, who was there on the night of the crime.",
+			[]string{
+				"With your permission, Your\nHonor, I would like to call my\nnext witness... a Mr. Edgeworth,",
+				"who was there on the night of\nthe crime.",
+			},
+		},
+		{
+			"Spanish sentences can start with a mark",
 			"El testigo dice que vio al acusado salir corriendo por la puerta de atrás. ¡Yo no me lo creo!",
 			[]string{
 				"El testigo dice que vio al\nacusado salir corriendo por la\npuerta de atrás.",
@@ -41,43 +73,19 @@ func TestPaginate(t *testing.T) {
 			},
 		},
 		{
-			"a page does not end with the start of a sentence",
-			"El testigo dice que vio al acusado salir corriendo por la puerta de atrás. Yo no me lo creo, porque a esa hora ya estaba cerrado.",
-			[]string{
-				"El testigo dice que vio al\nacusado salir corriendo por la\npuerta de atrás.",
-				"Yo no me lo creo, porque a\nesa hora ya estaba cerrado.",
-			},
-		},
-		{
-			"not even when it is cut shorter",
-			"El testigo vio al acusado salir. Después cerró la puerta trasera del edificio y se marchó a su casa.",
-			[]string{
-				"El testigo vio al acusado salir.",
-				"Después cerró la puerta trasera\ndel edificio y se marchó a su\ncasa.",
-			},
-		},
-		{
-			"abbreviations and ellipses do not end a sentence",
-			"Con la venia, señoría, quisiera llamar al estrado a mi primer testigo... el Sr. Edgeworth, que estaba presente aquella noche en el lugar de los hechos.",
-			[]string{
-				"Con la venia, señoría, quisiera\nllamar al estrado a mi primer\ntestigo... el Sr. Edgeworth, que",
-				"estaba presente aquella noche\nen el lugar de los hechos.",
-			},
-		},
-		{
 			"line breaks are kept",
-			"Pruebas:\r\n- El  cuchillo\r\n- La foto",
-			[]string{"Pruebas:\n- El cuchillo\n- La foto"},
+			"Evidence:\r\n- The  knife\r\n- The photo",
+			[]string{"Evidence:\n- The knife\n- The photo"},
 		},
 		{
 			"paragraphs start on a new page",
-			"Primera idea.\n \nSegunda idea.",
-			[]string{"Primera idea.", "Segunda idea."},
+			"First idea.\n \nSecond idea.",
+			[]string{"First idea.", "Second idea."},
 		},
 		{
 			"what the font cannot draw is removed",
-			"Qué risa 😂😂 te\u200b quiero ❤️\n👩‍⚖️\n1️⃣ cancio\u0301n",
-			[]string{"Qué risa te quiero\n1 canción"},
+			"So funny 😂😂 I\u200b love it ❤️\n👩‍⚖️\n1️⃣ cafe\u0301",
+			[]string{"So funny I love it\n1 café"},
 		},
 		{
 			"Japanese is cut without spaces but respecting its punctuation",

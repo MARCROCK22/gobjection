@@ -9,13 +9,13 @@ func TestLayoutOrder(t *testing.T) {
 		rtl  bool
 		want string // as seen from left to right
 	}{
-		{"left to right", "Hola (ab)", false, "Hola (ab)"},
+		{"left to right", "Hello (ab)", false, "Hello (ab)"},
 		{"right to left", "שלום עולם!", true, "!םלוע םולש"},
 		{"numbers keep their order", "שלום 123", true, "123 םולש"},
 		{"other scripts keep their order", "אני Phoenix Wright.", true, ".Phoenix Wright ינא"},
 		{"a line can start with another script", "Phoenix אמר", true, "רמא Phoenix"},
-		{"inside a text from left to right", "Dice שלום 12 עולם y ya", false, "Dice םלוע 12 םולש y ya"},
-		{"what follows a number is not nested", "Dice שלום 12% y ya", false, "Dice 12% םולש y ya"},
+		{"inside a text from left to right", "Says שלום 12 עולם and go", false, "Says םלוע 12 םולש and go"},
+		{"what follows a number is not nested", "Says שלום 12% and go", false, "Says 12% םולש and go"},
 		{"a number after a closed bracket", "(שלום) 12 50% y", false, "(םולש) 50% 12 y"},
 		{"brackets are mirrored", "א (ב)", true, "(ב) א"},
 	}
@@ -44,7 +44,7 @@ func TestIsRTL(t *testing.T) {
 	for text, want := range map[string]bool{
 		"":                 false,
 		"123":              false,
-		"Dice שלום y ya":   false,
+		"Says שלום and go":   false,
 		"Phoenix אמר שלום": true,
 		"Phoenix שלום":     false,
 		"اعتراض! Phoenix":  true,

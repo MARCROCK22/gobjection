@@ -25,7 +25,7 @@ var (
 	sentenceEnd = regexp.MustCompile(`([.!?…؟۔]["'”’»)]*)[ \n][^\p{Ll}]|([。！？]+[」』）]*)[^。！？」』）と]`)
 
 	// abbreviation matches texts whose final period does not end a sentence,
-	// such as "el Sr." or "J.".
+	// such as "Mr." or "J.".
 	abbreviation = regexp.MustCompile(`(?i)(^|[^\p{L}])(sra?|srta|dra?|mrs?|ms|prof|lic|uds?|\p{L})\.$`)
 )
 

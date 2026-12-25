@@ -12,17 +12,17 @@ import (
 
 func main() {
 	flag.Usage = func() {
-		fmt.Fprintln(os.Stderr, "Uso: gobjection guion.json [salida.mp4]")
-		fmt.Fprintln(os.Stderr, "La salida es output.mp4 si no se indica otra. Las opciones del guion están en struct.go.")
+		fmt.Fprintln(os.Stderr, "Usage: gobjection script.json [output.mp4]")
+		fmt.Fprintln(os.Stderr, "The output is output.mp4 by default. The options of the script are in struct.go.")
 		flag.PrintDefaults()
 	}
-	download := flag.Bool("download-model", false, "descarga el modelo que necesita auto_pose (unos 380 MB)")
+	download := flag.Bool("download-model", false, "download the model that auto_pose needs (about 380 MB)")
 	flag.Parse()
 	if *download {
 		if err := downloadModel(); err != nil {
 			log.Fatalf("Error: %v", err)
 		}
-		log.Printf("El modelo está listo en %s", modelFolder)
+		log.Printf("The model is ready in %s", modelFolder)
 		return
 	}
 	if flag.NArg() < 1 || flag.NArg() > 2 {
@@ -43,12 +43,12 @@ func main() {
 	defer exitIfExplained()
 	err = NewVideo(options).Save(outputPath)
 	if errors.Is(err, exec.ErrNotFound) {
-		log.Fatal("Error: Asegúrate de tener FFmpeg instalado y en el PATH.")
+		log.Fatal("Error: FFmpeg has to be installed and in the PATH.")
 	}
 	if err != nil {
 		log.Fatalf("Error: %v", err)
 	}
-	log.Printf("¡Éxito! Video renderizado en %s", time.Since(start))
+	log.Printf("Done! The video was rendered in %s", time.Since(start))
 }
 
 // exitIfExplained has to be deferred. It hides where a panic of log.Panicf

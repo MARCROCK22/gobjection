@@ -34,19 +34,19 @@ func framesWith(video *Video, img image.Image) []int {
 
 func TestEverythingCanBeDrawn(t *testing.T) {
 	video := newVideo(
-		Data{Kind: "testimony", Content: "Testimonio"},
+		Data{Kind: "testimony", Content: "Testimony"},
 		Data{Kind: "music", Content: "pwr/trial"},
 		Data{Kind: "scene"},
 		Data{Kind: "exclamation", Content: "objection", CharacterName: "phoenix"},
-		Data{Kind: "dialog", CharacterName: "phoenix", Content: "Hola", Evidence: evidencePath},
-		Data{Kind: "dialog", CharacterName: "maya", Content: "Hola", Pan: true, Name: "真宵"},
+		Data{Kind: "dialog", CharacterName: "phoenix", Content: "Hello", Evidence: evidencePath},
+		Data{Kind: "dialog", CharacterName: "maya", Content: "Hello", Pan: true, Name: "真宵"},
 		Data{Kind: "exclamation", Content: "ridiculous"},
 		Data{Kind: "animation", CharacterName: "edgeworth", AnimationName: "edgeworth-damage", Pan: true},
 		Data{Kind: "dialog", CharacterName: "edgeworth", Pose: "zoom", Content: "مرحبا", Evidence: evidencePath},
 		Data{Kind: "sound", Content: "gallery"},
 		Data{Kind: "gavel", Times: 3},
-		Data{Kind: "verdict", Content: "Culpable", Guilty: true},
-		Data{Kind: "verdict", Content: "No culpable"},
+		Data{Kind: "verdict", Content: "Guilty", Guilty: true},
+		Data{Kind: "verdict", Content: "Not guilty"},
 		Data{Kind: "verdict", Content: "مذنب"},
 	)
 	painter := NewPainter()
@@ -59,10 +59,10 @@ func TestEverythingCanBeDrawn(t *testing.T) {
 }
 
 func TestIntroIsOnlyShownWhenThePoseChanges(t *testing.T) {
-	line := Data{Kind: "dialog", CharacterName: "ron", Pose: "shouting", Content: "¡No!"}
+	line := Data{Kind: "dialog", CharacterName: "ron", Pose: "shouting", Content: "No!"}
 	once, twice := newVideo(line), newVideo(line, line)
 
-	dialog := len(newVideo(Data{Kind: "dialog", CharacterName: "ron", Content: "¡No!"}).frames)
+	dialog := len(newVideo(Data{Kind: "dialog", CharacterName: "ron", Content: "No!"}).frames)
 	intro := len(newVideo(Data{Kind: "animation", CharacterName: "ron", AnimationName: "ron-shouting-in"}).frames)
 	if got := len(once.frames); got != intro+dialog {
 		t.Errorf("one line has %d frames, want %d and the %d of the intro", got, dialog, intro)
@@ -73,8 +73,8 @@ func TestIntroIsOnlyShownWhenThePoseChanges(t *testing.T) {
 }
 
 func TestEvidence(t *testing.T) {
-	line := Data{Kind: "dialog", CharacterName: "phoenix", Content: "Mira", Evidence: evidencePath}
-	without := Data{Kind: "dialog", CharacterName: "phoenix", Content: "Mira"}
+	line := Data{Kind: "dialog", CharacterName: "phoenix", Content: "Look", Evidence: evidencePath}
+	without := Data{Kind: "dialog", CharacterName: "phoenix", Content: "Look"}
 	one := len(newVideo(without).frames)
 
 	video := newVideo(line, line, without)
@@ -110,7 +110,7 @@ func TestEvidence(t *testing.T) {
 
 func TestPan(t *testing.T) {
 	line := func(name, pose string, pan bool) Data {
-		return Data{Kind: "dialog", CharacterName: name, Pose: pose, Content: "Hola", Pan: pan}
+		return Data{Kind: "dialog", CharacterName: name, Pose: pose, Content: "Hello", Pan: pan}
 	}
 	const panFrames = 9
 	tests := []struct {
@@ -138,8 +138,8 @@ func TestPan(t *testing.T) {
 
 func TestPanShowsWhoIsInEachPlace(t *testing.T) {
 	video := newVideo(
-		Data{Kind: "dialog", CharacterName: "phoenix", Content: "Hola"},
-		Data{Kind: "dialog", CharacterName: "max", Pose: "toss1", Content: "Hola", Pan: true},
+		Data{Kind: "dialog", CharacterName: "phoenix", Content: "Hello"},
+		Data{Kind: "dialog", CharacterName: "max", Pose: "toss1", Content: "Hello", Pan: true},
 	)
 	pan := framesWith(video, loadImage("assets/bg/bg_main.png"))
 	left := video.frames[pan[0]-1].Scene[1].Image
@@ -156,7 +156,7 @@ func containsAll(got, want []int) bool {
 }
 
 func TestDialogWithoutTextChangesNothing(t *testing.T) {
-	line := Data{Kind: "dialog", CharacterName: "phoenix", Content: "Hola"}
+	line := Data{Kind: "dialog", CharacterName: "phoenix", Content: "Hello"}
 	empty := Data{Kind: "dialog", CharacterName: "max", Pose: "toss1", Content: " \n", Pan: true, Evidence: evidencePath}
 	got, want := newVideo(line, empty, line), newVideo(line, line)
 	if !slices.Equal(got.frames, want.frames) || !slices.Equal(got.audios, want.audios) {
@@ -168,7 +168,7 @@ func TestDialogWithoutTextChangesNothing(t *testing.T) {
 func TestCloseUps(t *testing.T) {
 	lines := loadImage("assets/bg/bg_action.png")
 	for _, data := range []Data{
-		{Kind: "dialog", CharacterName: "godot", Pose: "zoom", Content: "Hola"},
+		{Kind: "dialog", CharacterName: "godot", Pose: "zoom", Content: "Hello"},
 		{Kind: "animation", CharacterName: "godot", AnimationName: "godot-zoom"},
 	} {
 		video := newVideo(data)
@@ -183,7 +183,7 @@ func TestCloseUps(t *testing.T) {
 
 func TestTestimonyBlinks(t *testing.T) {
 	scene := Data{Kind: "scene"} // 36 frames
-	video := newVideo(scene, Data{Kind: "testimony", Content: "Testimonio"}, scene, Data{Kind: "testimony"}, scene)
+	video := newVideo(scene, Data{Kind: "testimony", Content: "Testimony"}, scene, Data{Kind: "testimony"}, scene)
 	var shown []int
 	for i, frame := range video.frames {
 		if frame.Scene[labelLayer].Image != nil {
@@ -221,9 +221,9 @@ func TestVerdictSlams(t *testing.T) {
 		guilty bool
 		want   int
 	}{
-		{"Culpable", true, 8},
-		{"Muy culpable", true, 11},
-		{"No culpable", false, 2},
+		{"Guilty", true, 6},
+		{"Very guilty", true, 10},
+		{"Not guilty", false, 2},
 		{"유죄 확정", false, 1}, // in another font
 		{" ", true, 0},
 	}
@@ -236,7 +236,7 @@ func TestVerdictSlams(t *testing.T) {
 }
 
 func TestSoundsOfDialog(t *testing.T) {
-	video := newVideo(Data{Kind: "dialog", CharacterName: "maya", Content: "Hola a todos"})
+	video := newVideo(Data{Kind: "dialog", CharacterName: "maya", Content: "Hello to all"})
 	if got := len(audiosOf(video, "blipfemale")); got != 6 { // every two characters
 		t.Errorf("there are %d blips, want 6", got)
 	}
@@ -301,7 +301,7 @@ func TestUnknownNamesAreExplained(t *testing.T) {
 		data Data
 		want string // something that does exist
 	}{
-		{"character", Data{Kind: "dialog", CharacterName: "fénix"}, "phoenix"},
+		{"character", Data{Kind: "dialog", CharacterName: "fenix"}, "phoenix"},
 		{"pose", Data{Kind: "dialog", CharacterName: "phoenix", Pose: "?"}, "thinking"},
 		{"animation", Data{Kind: "animation", CharacterName: "phoenix", AnimationName: "?"}, "phoenix-deskslam"},
 		{"location", Data{Kind: "scene", Location: "?"}, "counsel"},

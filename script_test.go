@@ -74,7 +74,7 @@ func TestReadWrongScript(t *testing.T) {
 	tests := map[string]struct{ text, want string }{
 		"syntax":        {"{\"data\": [\n{\"kind\": \"gavel\"\n\"times\": 3}]}", "script.json:3: "},
 		"type":          {"{\"data\": [\n{\"kind\": \"gavel\",\n\"times\": \"3\"}]}", "script.json:3: "},
-		"unknown field": {`{"data": [{"kind": "gavel", "veces": 3}]}`, `"veces"`},
+		"unknown field": {`{"data": [{"kind": "gavel", "count": 3}]}`, `"count"`},
 		"cut":           {`{"data": [`, "unexpected EOF"},
 		"empty":         {" \n", "it is empty"},
 		"extra":         {`{"data": []} {}`, "after its end"},
