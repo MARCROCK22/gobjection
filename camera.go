@@ -27,10 +27,7 @@ func NewCamera() Camera {
 type Shot struct {
 	Location string
 	Pose     *Pose // of whoever is there; nil if they do not stay in any
-}
-
-func (s Shot) isCloseUp() bool {
-	return s.Pose != nil && s.Pose.CloseUp
+	CloseUp  bool  // whether their face fills the screen
 }
 
 // shoot points the camera to a shot and returns the scene, which shows sprite
@@ -38,7 +35,7 @@ func (s Shot) isCloseUp() bool {
 func (v *Video) shoot(shot Shot, sprite image.Image, elapsedMs float64) Scene {
 	place := choose("location", v.places, shot.Location)
 	var scene Scene
-	if shot.isCloseUp() {
+	if shot.CloseUp {
 		scene.add(loadImage("assets/bg/bg_action.png"), linesX(shot.Location, elapsedMs), 0)
 	} else {
 		scene.add(loadImage(place.Background), 0, 0)
@@ -46,13 +43,13 @@ func (v *Video) shoot(shot Shot, sprite image.Image, elapsedMs float64) Scene {
 	if sprite != nil {
 		scene.add(sprite, 0, 0)
 	}
-	if place.Bench != "" && !shot.isCloseUp() {
+	if place.Bench != "" && !shot.CloseUp {
 		scene.add(loadImage(place.Bench), place.BenchX, 0)
 	}
 
 	v.camera.shot = shot
 	v.camera.scene = scene
-	if !shot.isCloseUp() {
+	if !shot.CloseUp {
 		v.camera.seated[shot.Location] = sprite
 	}
 	return scene
@@ -89,9 +86,9 @@ var panorama = []struct {
 	{"right", 1_040, 758},
 }
 
-// pan moves the camera from the last shot to another one, where the first
-// sprite is waiting. It does nothing if it is not possible.
-func (v *Video) pan(to Shot, waiting *Sprites) {
+// pan moves the camera from the last shot to another one, that will start with
+// some sprites. It does nothing if it is not possible.
+func (v *Video) pan(to Shot, start *Sprites) {
 	from, target := -1, -1
 	for i, seat := range panorama {
 		if seat.location == v.camera.shot.Location {
@@ -101,11 +98,11 @@ func (v *Video) pan(to Shot, waiting *Sprites) {
 			target = i
 		}
 	}
-	if from == -1 || target == -1 || from == target || v.camera.shot.isCloseUp() || to.isCloseUp() {
+	if from == -1 || target == -1 || from == target || v.camera.shot.CloseUp || to.CloseUp {
 		return
 	}
 
-	v.camera.seated[to.Location] = waiting.images[0]
+	v.camera.seated[to.Location] = start.images[0]
 	for elapsedMs := range framesIn(panMs) {
 		progress := elapsedMs / panMs
 		progress = progress * progress * (3 - 2*progress) // starts and stops smoothly

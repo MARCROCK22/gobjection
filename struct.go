@@ -18,7 +18,8 @@ type VideoOptions struct {
 //     "ridiculous", with the voice of CharacterName if there is one.
 //   - "scene": an empty Location is shown for a moment.
 //   - "gavel": the judge slams the gavel, as many Times as said.
-//   - "verdict": the letters of Content are slammed over the last scene.
+//   - "verdict": the letters of Content, which should be few, are slammed over
+//     the last scene.
 //   - "testimony": Content blinks in a corner until the next "testimony", which
 //     has no Content if it is only to remove it.
 //   - "music": the song Content, such as "pwr/trial", is repeated until the next

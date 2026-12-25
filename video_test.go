@@ -87,6 +87,14 @@ func TestEvidence(t *testing.T) {
 		t.Errorf("the evidence is shown from %d to %d in %d frames, but the lines have %d each", first, last, len(shown), one)
 	}
 
+	if enter := loadSprites("assets/evidence/evidence-in-right.gif"); !slices.Contains(framesWith(video, enter.images[0]), 0) {
+		t.Error("the evidence does not slide in")
+	}
+	leave := loadSprites("assets/evidence/evidence-out-right.gif")
+	if got := framesWith(video, leave.images[0]); len(got) == 0 || got[0] != last+1 {
+		t.Errorf("the evidence starts to leave in the frames %d, want after %d", got, last)
+	}
+
 	thinking := line
 	thinking.Pose = "thinking"
 	if got := len(audiosOf(newVideo(line, thinking), "evidenceshoop")); got != 1 {
@@ -125,6 +133,115 @@ func TestPan(t *testing.T) {
 				t.Errorf("got %d frames, want %d", got, test.want)
 			}
 		})
+	}
+}
+
+func TestPanShowsWhoIsInEachPlace(t *testing.T) {
+	video := newVideo(
+		Data{Kind: "dialog", CharacterName: "phoenix", Content: "Hola"},
+		Data{Kind: "dialog", CharacterName: "max", Pose: "toss1", Content: "Hola", Pan: true},
+	)
+	pan := framesWith(video, loadImage("assets/bg/bg_main.png"))
+	left := video.frames[pan[0]-1].Scene[1].Image
+	center := video.frames[pan[len(pan)-1]+1].Scene[1].Image
+	for _, img := range []image.Image{left, center} {
+		if got := framesWith(video, img); !containsAll(got, pan) {
+			t.Errorf("a sprite is in the frames %d, want it in the whole pan, %d", got, pan)
+		}
+	}
+}
+
+func containsAll(got, want []int) bool {
+	return !slices.ContainsFunc(want, func(i int) bool { return !slices.Contains(got, i) })
+}
+
+func TestDialogWithoutTextChangesNothing(t *testing.T) {
+	line := Data{Kind: "dialog", CharacterName: "phoenix", Content: "Hola"}
+	empty := Data{Kind: "dialog", CharacterName: "max", Pose: "toss1", Content: " \n", Pan: true, Evidence: evidencePath}
+	got, want := newVideo(line, empty, line), newVideo(line, line)
+	if !slices.Equal(got.frames, want.frames) || !slices.Equal(got.audios, want.audios) {
+		t.Errorf("got %d frames and %d sounds, want the same %d and %d as without it",
+			len(got.frames), len(got.audios), len(want.frames), len(want.audios))
+	}
+}
+
+func TestCloseUps(t *testing.T) {
+	lines := loadImage("assets/bg/bg_action.png")
+	for _, data := range []Data{
+		{Kind: "dialog", CharacterName: "godot", Pose: "zoom", Content: "Hola"},
+		{Kind: "animation", CharacterName: "godot", AnimationName: "godot-zoom"},
+	} {
+		video := newVideo(data)
+		if got := len(framesWith(video, lines)); got != len(video.frames) {
+			t.Errorf("a %s has lines behind in %d of %d frames", data.Kind, got, len(video.frames))
+		}
+		if got := framesWith(video, loadImage("assets/fg/aj_bench_right.png")); len(got) > 0 {
+			t.Errorf("a %s has a bench in the frames %d", data.Kind, got)
+		}
+	}
+}
+
+func TestTestimonyBlinks(t *testing.T) {
+	scene := Data{Kind: "scene"} // 36 frames
+	video := newVideo(scene, Data{Kind: "testimony", Content: "Testimonio"}, scene, Data{Kind: "testimony"}, scene)
+	var shown []int
+	for i, frame := range video.frames {
+		if frame.Scene[labelLayer].Image != nil {
+			shown = append(shown, i-36)
+		}
+	}
+	// It is hidden from 1430 to 1770 ms.
+	want := []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 32, 33, 34, 35}
+	if !slices.Equal(shown, want) {
+		t.Errorf("it is shown in the frames %d, want %d", shown, want)
+	}
+	if got := audiosOf(video, "testimony"); len(got) != 1 || got[0].OffsetMs != 2_000 {
+		t.Errorf("it sounds in %v, want only once at 2000 ms", got)
+	}
+}
+
+func TestGavelShakesWhenItSounds(t *testing.T) {
+	video := newVideo(Data{Kind: "gavel", Times: 3})
+	slams := audiosOf(video, "gavel")
+	if len(slams) != 3 {
+		t.Fatalf("it sounds %d times, want 3", len(slams))
+	}
+	impact := loadImage("assets/gavel_slam/gavel_slam_gavel_3.png")
+	for _, slam := range slams {
+		i := framesBefore(slam.OffsetMs)
+		if frame := video.frames[i]; frame.Shake != shakes[0] || frame.Scene[0].Image != impact {
+			t.Errorf("nothing hits at %d ms", slam.OffsetMs)
+		}
+	}
+}
+
+func TestVerdictSlams(t *testing.T) {
+	tests := []struct {
+		text   string
+		guilty bool
+		want   int
+	}{
+		{"Culpable", true, 8},
+		{"Muy culpable", true, 11},
+		{"No culpable", false, 2},
+		{"유죄 확정", false, 1}, // in another font
+		{" ", true, 0},
+	}
+	for _, test := range tests {
+		video := newVideo(Data{Kind: "verdict", Content: test.text, Guilty: test.guilty})
+		if got := len(audiosOf(video, "guilty")); got != test.want {
+			t.Errorf("%q slams %d times, want %d", test.text, got, test.want)
+		}
+	}
+}
+
+func TestSoundsOfDialog(t *testing.T) {
+	video := newVideo(Data{Kind: "dialog", CharacterName: "maya", Content: "Hola a todos"})
+	if got := len(audiosOf(video, "blipfemale")); got != 6 { // every two characters
+		t.Errorf("there are %d blips, want 6", got)
+	}
+	if got := audiosOf(video, "pichoop"); len(got) != 1 || got[0].OffsetMs+pageSoundMs != video.durationMs() {
+		t.Errorf("the page is turned in %v, want at the end, %d ms", got, video.durationMs())
 	}
 }
 

@@ -100,11 +100,10 @@ func composeScene(scene Scene) *image.RGBA {
 	composed := image.NewRGBA(image.Rect(0, 0, sceneWidth, sceneHeight))
 	for _, layer := range scene {
 		if layer.Image == nil {
-			break
+			continue
 		}
 		bounds := layer.Image.Bounds()
-		position := bounds.Sub(bounds.Min).Add(image.Pt(layer.X, layer.Y))
-		draw.Draw(composed, position, layer.Image, bounds.Min, draw.Over)
+		draw.Draw(composed, bounds.Add(image.Pt(layer.X, layer.Y)), layer.Image, bounds.Min, draw.Over)
 	}
 
 	scaled := image.NewRGBA(image.Rect(0, 0, videoWidth, videoHeight))

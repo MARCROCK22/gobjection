@@ -134,7 +134,7 @@ func findPoses(character string, gifs map[string]string) map[string]*Pose {
 		pose := &Pose{
 			TalkGif: path,
 			IdleGif: gifs[name+"-idle"],
-			CloseUp: strings.HasSuffix(name, "-zoom"),
+			CloseUp: isCloseUp(name),
 		}
 		if pose.IdleGif == "" {
 			pose.IdleGif = path
@@ -146,6 +146,12 @@ func findPoses(character string, gifs map[string]string) map[string]*Pose {
 		poses[strings.TrimPrefix(name, character+"-")+variant] = pose
 	}
 	return poses
+}
+
+// isCloseUp tells whether the face of the character fills the screen in a GIF,
+// by its name without "-talk".
+func isCloseUp(name string) bool {
+	return strings.HasSuffix(name, "-zoom")
 }
 
 func findAnimations(gifs map[string]string) map[string]string {

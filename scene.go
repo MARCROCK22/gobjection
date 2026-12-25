@@ -12,7 +12,8 @@ const (
 	sceneHeight = 192
 	sceneScale  = 2
 
-	maxLayers = 10
+	maxLayers  = 10
+	labelLayer = maxLayers - 1 // only for the label of the testimonies
 )
 
 // Frame is everything that determines how a frame looks, so equal frames are
@@ -25,10 +26,11 @@ type Frame struct {
 }
 
 // Scene is a frame without its text: some images, from back to front. It is an
-// array so that scenes can be compared.
+// array so that scenes can be compared, and may have empty layers.
 type Scene [maxLayers]Layer
 
-// Layer is an image with its top left corner at X, Y.
+// Layer is an image with its point (0, 0) at X, Y. The images of some GIFs do
+// not start there, because they only have the part that changes.
 type Layer struct {
 	Image image.Image
 	X, Y  int
@@ -36,11 +38,11 @@ type Layer struct {
 
 // add puts an image in front of the others.
 func (s *Scene) add(img image.Image, x, y int) {
-	for i := range s {
+	for i := range labelLayer {
 		if s[i].Image == nil {
 			s[i] = Layer{Image: img, X: x, Y: y}
 			return
 		}
 	}
-	log.Panicf("a scene has more than %d layers", maxLayers)
+	log.Panicf("a scene has more than %d layers", labelLayer)
 }

@@ -17,9 +17,10 @@ const (
 	nametagPadding  = 4
 	maxNameWidth    = 160
 
-	arrowY    = 172
-	arrowX    = 236
-	arrowXRTL = 7
+	arrowY     = 172
+	arrowX     = 238
+	arrowXRTL  = 3
+	arrowWidth = 15
 )
 
 // addTextbox puts the textbox in front of a scene, without its text.
@@ -44,10 +45,10 @@ var mirroredArrow = sync.OnceValue(func() *Sprites {
 	mirrored := &Sprites{endsMs: arrow.endsMs}
 	for _, img := range arrow.images {
 		bounds := img.Bounds()
-		flipped := image.NewRGBA(bounds)
+		flipped := image.NewRGBA(image.Rect(0, 0, arrowWidth, bounds.Max.Y))
 		for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
 			for x := bounds.Min.X; x < bounds.Max.X; x++ {
-				flipped.Set(bounds.Min.X+bounds.Max.X-1-x, y, img.At(x, y))
+				flipped.Set(arrowWidth-1-x, y, img.At(x, y))
 			}
 		}
 		mirrored.images = append(mirrored.images, flipped)
@@ -92,7 +93,7 @@ func drawName(name string) *image.RGBA {
 	img := nametagLettering().draw(name, color.White, color.Transparent)
 	letters := []rune(name)
 	for img.Bounds().Dx() > maxNameWidth {
-		letters = letters[:len(letters)-1]
+		letters = letters[:min(len(letters)-1, maxNameWidth)] // of a pixel or more
 		img = nametagLettering().draw(string(letters)+"...", color.White, color.Transparent)
 	}
 	return img

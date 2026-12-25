@@ -169,7 +169,7 @@ func (v *Video) endTestimony() {
 	for i := v.testimony.start; i < len(v.frames); i++ {
 		elapsedMs := int(float64(i-v.testimony.start) * frameMs)
 		if elapsedMs%(testimonyShownMs+testimonyHiddenMs) < testimonyShownMs {
-			v.frames[i].add(label, 0, 0)
+			v.frames[i].Scene[labelLayer].Image = label
 		}
 	}
 	v.testimony = Testimony{}

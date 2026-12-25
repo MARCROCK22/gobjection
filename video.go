@@ -84,7 +84,10 @@ func (v *Video) addAnimation(data Data) {
 	sprites := character.animation(data.AnimationName)
 
 	v.endEvidence()
-	shot := Shot{Location: cmp.Or(data.Location, character.Location)}
+	shot := Shot{
+		Location: cmp.Or(data.Location, character.Location),
+		CloseUp:  isCloseUp(data.AnimationName),
+	}
 	if data.Pan {
 		v.pan(shot, sprites)
 	}
@@ -117,17 +120,29 @@ func (v *Video) play(shot Shot, name string, sprites *Sprites) {
 func (v *Video) addDialog(data Data) {
 	character := loadCharacter(data.CharacterName)
 	pose := character.pose(data.Pose)
-	shot := Shot{Location: cmp.Or(data.Location, character.Location), Pose: pose}
+	shot := Shot{
+		Location: cmp.Or(data.Location, character.Location),
+		Pose:     pose,
+		CloseUp:  pose.CloseUp,
+	}
+	pages := paginate(textFont(), data.Content)
+	if len(pages) == 0 {
+		return
+	}
 
 	if v.camera.shot.Location != shot.Location || v.evidence.path != data.Evidence {
 		v.endEvidence()
 	}
 	if v.camera.shot != shot {
+		start := pose.idle()
+		if pose.Intro != "" {
+			start = character.animation(pose.Intro)
+		}
 		if data.Pan {
-			v.pan(shot, pose.idle())
+			v.pan(shot, start)
 		}
 		if pose.Intro != "" {
-			v.play(shot, pose.Intro, character.animation(pose.Intro))
+			v.play(shot, pose.Intro, start)
 		}
 	}
 	if v.evidence.path == "" && data.Evidence != "" {
@@ -147,7 +162,7 @@ func (v *Video) addDialog(data Data) {
 		elapsedMs += frameMs
 	}
 
-	for _, page := range paginate(textFont(), data.Content) {
+	for _, page := range pages {
 		steps := page.typingSteps()
 		letters := len(steps) - 1
 		v.addBlips(character.Blip, letters)
