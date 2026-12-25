@@ -11,6 +11,7 @@ import (
 )
 
 func main() {
+	log.SetFlags(0) // without the date
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "Usage: gobjection script.json [output.mp4]")
 		fmt.Fprintln(os.Stderr, "The output is output.mp4 by default. The options of the script are in struct.go.")
@@ -41,14 +42,16 @@ func main() {
 	}
 
 	defer exitIfExplained()
-	err = NewVideo(options).Save(outputPath)
+	video := NewVideo(options)
+	log.Printf("Rendering %s...", outputPath)
+	err = video.Save(outputPath)
 	if errors.Is(err, exec.ErrNotFound) {
 		log.Fatal("Error: FFmpeg has to be installed and in the PATH.")
 	}
 	if err != nil {
 		log.Fatalf("Error: %v", err)
 	}
-	log.Printf("Done! The video was rendered in %s", time.Since(start))
+	log.Printf("Done in %.1f s", time.Since(start).Seconds())
 }
 
 // exitIfExplained has to be deferred. It hides where a panic of log.Panicf

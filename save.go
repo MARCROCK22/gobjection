@@ -17,6 +17,7 @@ func (v *Video) Save(outputPath string) error {
 	}
 
 	args := []string{
+		"-v", "error",
 		"-y",
 		"-f", "rawvideo",
 		"-pixel_format", "rgba",
