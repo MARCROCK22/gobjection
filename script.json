@@ -1,0 +1,15 @@
+{
+  "data": [
+    {
+      "kind": "animation",
+      "name": "psvm",
+      "character_name": "phoenix",
+      "animation_name": "phoenix-deskslam"
+    },
+    {
+      "kind": "dialog",
+      "character_name": "phoenix",
+      "content": "pero somo loco"
+    }
+  ]
+}

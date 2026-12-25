@@ -34,7 +34,7 @@ type Data struct {
 	AnimationName string `json:"animation_name"`
 
 	Pose     string `json:"pose"`     // such as "thinking"; each character has its own
-	Evidence string `json:"evidence"` // path of an image
+	Evidence string `json:"evidence"` // path of an image, from the folder of the script
 	Times    int    `json:"times"`    // 1 by default
 	Guilty   bool   `json:"guilty"`   // verdicts are either white, or black and slower
 

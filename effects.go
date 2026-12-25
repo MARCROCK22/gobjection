@@ -190,6 +190,7 @@ type Evidence struct {
 }
 
 func (v *Video) startEvidence(path, location string) {
+	loadEvidence(path) // it is not needed yet, but it may not exist
 	v.evidence = Evidence{path: path, right: location != "right", start: len(v.frames)}
 	v.addAudio(findSound("evidenceshoop"), v.durationMs())
 }

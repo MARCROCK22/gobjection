@@ -43,13 +43,24 @@ func NewVideo(options VideoOptions) *Video {
 		places: findPlaces(cmp.Or(options.Bench, "aj")),
 		camera: NewCamera(),
 	}
-	for _, data := range options.Data {
-		video.add(data)
+	for i, data := range options.Data {
+		video.addEntry(i+1, data)
 	}
 	video.endEvidence()
 	video.endTestimony()
 	video.endSong()
 	return video
+}
+
+// addEntry adds an entry of the script. If it is wrong, it logs which one is.
+func (v *Video) addEntry(number int, data Data) {
+	defer func() {
+		if reason := recover(); reason != nil {
+			log.Printf("it happened in the entry %d of the script, a %q", number, data.Kind)
+			panic(reason)
+		}
+	}()
+	v.add(data)
 }
 
 func (v *Video) add(data Data) {
