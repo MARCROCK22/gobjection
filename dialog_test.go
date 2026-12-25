@@ -1,0 +1,78 @@
+package main
+
+import (
+	"slices"
+	"testing"
+)
+
+func TestPaginate(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+		want    []string
+	}{
+		{"nothing to say", " \n\n ", nil},
+		{"one line", "¡Protesto!", []string{"¡Protesto!"}},
+		{
+			"words are not split between lines",
+			"El testigo afirma que vio al acusado salir por la puerta de atrás corriendo",
+			[]string{"El testigo afirma que vio al\nacusado salir por la puerta de\natrás corriendo"},
+		},
+		{
+			"unless they are wider than a line",
+			"Digo NOOOOOOOOOOOOOOOOOOOOOOOO y ya",
+			[]string{"Digo\nNOOOOOOOOOOOOOOOOOO\nOOOOOO y ya"},
+		},
+		{
+			"the last page does not have a single line",
+			"El testigo afirma que vio al acusado salir por la puerta trasera del edificio antes de medianoche.",
+			[]string{
+				"El testigo afirma que vio al\nacusado salir por la puerta",
+				"trasera del edificio antes de\nmedianoche.",
+			},
+		},
+		{
+			"unless it is a whole sentence",
+			"El testigo dice que vio al acusado salir corriendo por la puerta de atrás. ¡Yo no me lo creo!",
+			[]string{
+				"El testigo dice que vio al\nacusado salir corriendo por la\npuerta de atrás.",
+				"¡Yo no me lo creo!",
+			},
+		},
+		{
+			"a page does not end with the start of a sentence",
+			"El testigo dice que vio al acusado salir corriendo por la puerta de atrás. Yo no me lo creo, porque a esa hora ya estaba cerrado.",
+			[]string{
+				"El testigo dice que vio al\nacusado salir corriendo por la\npuerta de atrás.",
+				"Yo no me lo creo, porque a\nesa hora ya estaba cerrado.",
+			},
+		},
+		{
+			"abbreviations and ellipses do not end a sentence",
+			"Con la venia, señoría, quisiera llamar al estrado a mi primer testigo... el Sr. Edgeworth, que estaba presente aquella noche en el lugar de los hechos.",
+			[]string{
+				"Con la venia, señoría, quisiera\nllamar al estrado a mi primer\ntestigo... el Sr. Edgeworth, que",
+				"estaba presente aquella noche\nen el lugar de los hechos.",
+			},
+		},
+		{
+			"line breaks are kept",
+			"Pruebas:\r\n- El  cuchillo\r\n- La foto",
+			[]string{"Pruebas:\n- El cuchillo\n- La foto"},
+		},
+		{
+			"paragraphs start on a new page",
+			"Primera idea.\n \nSegunda idea.",
+			[]string{"Primera idea.", "Segunda idea."},
+		},
+	}
+
+	face := loadFontFace(fontPath, fontSize)
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			if got := paginate(face, test.content); !slices.Equal(got, test.want) {
+				t.Errorf("got %q\nwant %q", got, test.want)
+			}
+		})
+	}
+}
