@@ -2,6 +2,7 @@ package main
 
 import (
 	"image"
+	"image/draw"
 	"image/gif"
 	"io/fs"
 	"log"
@@ -93,17 +94,46 @@ func decodeSprites(path string) *Sprites {
 		log.Panicf("failed to decode gif from path %s: %v", path, err)
 	}
 
-	sprites := &Sprites{}
+	sprites := &Sprites{images: completeImages(decoded)}
 	endMs := 0
-	for i, delay := range decoded.Delay {
+	for _, delay := range decoded.Delay {
 		endMs += delay * 10 // GIF delays are in hundredths of a second
-		sprites.images = append(sprites.images, decoded.Image[i])
 		sprites.endsMs = append(sprites.endsMs, endMs)
 	}
 	if endMs == 0 {
 		log.Panicf("gif from path %s has no duration", path)
 	}
 	return sprites
+}
+
+// completeImages returns the images of a GIF as they have to be seen. Each one
+// is drawn over what the previous ones left, because many programs only save
+// what changes.
+func completeImages(decoded *gif.GIF) []image.Image {
+	var images []image.Image
+	left := image.NewRGBA(image.Rect(0, 0, decoded.Config.Width, decoded.Config.Height))
+	for i, img := range decoded.Image {
+		complete := cloneImage(left)
+		draw.Draw(complete, img.Bounds(), img, img.Bounds().Min, draw.Over)
+		images = append(images, complete)
+
+		switch decoded.Disposal[i] {
+		case gif.DisposalPrevious:
+			// The image leaves nothing.
+		case gif.DisposalBackground:
+			left = cloneImage(complete)
+			draw.Draw(left, img.Bounds(), image.Transparent, image.Point{}, draw.Src)
+		default:
+			left = complete
+		}
+	}
+	return images
+}
+
+func cloneImage(img *image.RGBA) *image.RGBA {
+	clone := *img
+	clone.Pix = slices.Clone(img.Pix)
+	return &clone
 }
 
 // still returns only the first sprite.
