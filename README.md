@@ -11,27 +11,32 @@ music, sound effects, evidence and verdicts.
 
 </div>
 
-## Requirements
+## Installation
 
-- [Go](https://go.dev/dl/) 1.27.5 or later.
-- [FFmpeg](https://ffmpeg.org/download.html) with `libx264`, installed and in the `PATH`.
+1. Install [FFmpeg](https://ffmpeg.org/download.html) with `libx264`. It has to be in the `PATH`.
+2. Download the [latest release](https://github.com/MARCROCK22/gobjection/releases/latest) for
+   Windows or Linux and extract it.
 
-## Usage
+On other systems, or to change the code, build it with [Go](https://go.dev/dl/) 1.27.5 or later:
 
 ```sh
 git clone https://github.com/MARCROCK22/gobjection
 cd gobjection
-go run . script.json output.mp4
+go build
 ```
 
-The output is `output.mp4` by default.
+## Usage
 
-To use it from any folder, build it with `go build` and run the executable that appears. It has to
-stay next to the `assets` folder.
+```sh
+./gobjection script.json output.mp4
+```
+
+The output is `output.mp4` by default. The program can be run from any folder, but it has to stay
+next to the `assets` folder.
 
 ## Your first script
 
-This is the script of the video above. Save it as `script.json` in the folder of the project:
+This is the script of the video above. Save it as `script.json` next to the program:
 
 ```json
 {
@@ -66,7 +71,7 @@ This is the script of the video above. Save it as `script.json` in the folder of
 The folder `examples` has a script for each thing that a video can have:
 
 ```sh
-go run . examples/trial.json
+./gobjection examples/trial.json
 ```
 
 | Example | What it shows |
@@ -130,7 +135,7 @@ the same one as [objection_engine](https://github.com/LuisMayo/objection_engine)
 your computer without a connection. It is optional and has to be downloaded once, 380 MB at most:
 
 ```sh
-go run . -download-model
+./gobjection -download-model
 ```
 
 It is saved in `models/sentiment`, next to `assets`; delete that folder to remove it. It is not good at sarcasm, so
@@ -244,7 +249,13 @@ go vet .
 go test .
 ```
 
-## Notice
+## License
 
-This is a fan project, not affiliated with Capcom. *Ace Attorney*, its characters, its music and
-its voices belong to Capcom.
+The code is under the [MIT license](LICENSE), which does not cover the assets:
+
+- This is a non-commercial fan project, not affiliated with Capcom. *Ace Attorney*, its characters,
+  its music and its voices belong to Capcom.
+- Each font has its own license next to it. The one for the Cyrillic alphabet can't be used
+  commercially.
+- The Go gopher was designed by [Renée French](https://reneefrench.blogspot.com/) and is under the
+  [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/). Here it wears a suit.
