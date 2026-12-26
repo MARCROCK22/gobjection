@@ -15,7 +15,9 @@ music, sound effects, evidence and verdicts.
 
 1. Install [FFmpeg](https://ffmpeg.org/download.html) with `libx264`. It has to be in the `PATH`.
 2. Download the [latest release](https://github.com/MARCROCK22/gobjection/releases/latest) for
-   Windows or Linux and extract it.
+   Windows, Linux or macOS (Apple silicon) and extract it.
+3. On macOS, which blocks the programs that are not signed, run this in the extracted folder:
+   `xattr -d com.apple.quarantine gobjection`
 
 On other systems, or to change the code, build it with [Go](https://go.dev/dl/) 1.27.5 or later:
 
