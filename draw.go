@@ -2,6 +2,7 @@ package main
 
 import (
 	"image"
+	"image/color"
 	"io"
 	"strings"
 
@@ -19,6 +20,9 @@ const (
 
 	maxScenes = 64 // how many are kept, of 768 KB each
 )
+
+// photoShadow is what darkens the scene behind a photo.
+var photoShadow = image.NewUniform(color.RGBA{A: 0xb0})
 
 // Painter draws frames, reusing everything it can from the previous ones.
 type Painter struct {
@@ -60,8 +64,19 @@ func (p *Painter) Paint(frame Frame) *image.RGBA {
 		shaken := scene.Bounds().Add(frame.Shake.Mul(sceneScale))
 		draw.Draw(p.canvas, shaken, scene, image.Point{}, draw.Src)
 	}
+	if frame.Photo != nil {
+		p.drawPhoto(frame.Photo)
+	}
 	p.drawText(frame.Page, frame.Typed, frame.ElapsedMs)
 	return p.canvas
+}
+
+// drawPhoto darkens what there is and draws a photo in the center.
+func (p *Painter) drawPhoto(photo image.Image) {
+	canvas := p.canvas.Bounds()
+	draw.Draw(p.canvas, canvas, photoShadow, image.Point{}, draw.Over)
+	corner := canvas.Size().Sub(photo.Bounds().Size()).Div(2)
+	draw.Draw(p.canvas, photo.Bounds().Add(corner), photo, image.Point{}, draw.Src)
 }
 
 // drawText draws the first characters of a page. The place of each one depends

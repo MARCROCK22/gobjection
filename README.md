@@ -95,7 +95,7 @@ The folder `examples` has a script for each thing that a video can have:
 | [`exclamations`](examples/exclamations.json) | Shouts, also in Spanish, with the voices of the characters and with the generic one |
 | [`music`](examples/music.json) | Starting, changing and stopping the music |
 | [`sounds`](examples/sounds.json) | Sound effects, one by one and at once |
-| [`evidence`](examples/evidence.json) | Images next to whoever is talking |
+| [`evidence`](examples/evidence.json) | Images next to whoever is talking, and one that covers the whole scene |
 | [`testimony`](examples/testimony.json) | The sign that blinks in the corner |
 | [`verdicts`](examples/verdicts.json) | White and black verdicts |
 | [`camera`](examples/camera.json) | Places, camera movements and the other benches |
@@ -114,6 +114,7 @@ which other fields it uses:
 | `dialog` | A character says `content` | `character_name`, `content`, `pose`, `name`, `evidence`, `location`, `pan` |
 | `animation` | A character does an animation, with its sounds | `character_name`, `animation_name`, `location`, `pan` |
 | `exclamation` | A [shout](#what-is-available), such as `objection` | `content`, `character_name` (whose voice it is) |
+| `evidence` | Shows an image as large as it fits, for two and a half seconds | `evidence` |
 | `scene` | Shows an empty place for two seconds | `location` (`court` by default) |
 | `gavel` | The judge bangs the gavel | `times` (1 by default) |
 | `verdict` | The letters of `content` slam in one by one, or word by word if it is not `guilty`; keep it short | `content`, `guilty` |
@@ -128,7 +129,7 @@ More about some of the fields:
   Without a `pose`, they use their usual one.
 - **`evidence`** is the path of an image, relative to the folder of the script. It is shrunk to fit
   in 64×64 pixels (the whole scene is 256×192), so crop it to what matters and make sure that any
-  text is short and large.
+  text is short and large. To show it larger, put an entry of the kind `evidence` before the `dialog`.
 - **`location`** is `left`, `center`, `right`, `judge`, `counsel` (next to the defense) or
   `court` (the courtroom from afar). By default, it is the usual place of the character.
 - **`pan`** moves the camera to the character instead of cutting. It works between `left`,

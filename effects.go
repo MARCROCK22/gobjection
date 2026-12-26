@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"image"
 	"image/color"
+	"log"
 	"math"
 	"path/filepath"
 	"strings"
@@ -239,6 +240,56 @@ var loadEvidence = memoize(func(path string) image.Image {
 	draw.Draw(box, img.Bounds().Add(center), img, image.Point{}, draw.Over)
 	return box
 })
+
+const (
+	photoMs     = 2_500
+	photoMargin = 11 // pixels, between the photo and the sides of the video
+	photoBorder = 5
+)
+
+// photoScales are the sizes of a photo in its first frames, while it grows.
+var photoScales = []float64{0.35, 0.65, 0.85, 0.95}
+
+// addPhoto shows some evidence over the last scene, as large as it fits.
+func (v *Video) addPhoto(data Data) {
+	if data.Evidence == "" {
+		log.Panic("it needs the path of an image in \"evidence\"")
+	}
+	photos := loadPhotos(data.Evidence)
+
+	v.endEvidence()
+	v.addAudio(findSound("evidenceshoop"), v.durationMs())
+	scene := v.lastScene()
+	for range framesIn(photoMs) {
+		v.frames = append(v.frames, Frame{Scene: scene, Photo: photos[0]})
+		if len(photos) > 1 {
+			photos = photos[1:]
+		}
+	}
+}
+
+// loadPhotos returns an image with a border in each of the sizes that it has
+// while it grows, and in the final one.
+var loadPhotos = memoize(func(path string) []image.Image {
+	const margins = 2 * (photoMargin + photoBorder)
+	whole := shrink(decodeImage(path), videoWidth-margins, videoHeight-margins)
+	var photos []image.Image
+	for _, scale := range photoScales {
+		size := whole.Bounds().Size()
+		smaller := shrink(whole, int(float64(size.X)*scale), int(float64(size.Y)*scale))
+		photos = append(photos, withBorder(smaller))
+	}
+	return append(photos, withBorder(whole))
+})
+
+func withBorder(img image.Image) image.Image {
+	framed := image.NewRGBA(image.Rectangle{Max: img.Bounds().Size().Add(image.Pt(2*photoBorder, 2*photoBorder))})
+	draw.Draw(framed, framed.Bounds(), image.White, image.Point{}, draw.Src)
+	inside := framed.Bounds().Inset(photoBorder)
+	draw.Draw(framed, inside, image.NewUniform(color.Gray{Y: 0x80}), image.Point{}, draw.Src) // like the box
+	draw.Draw(framed, inside, img, img.Bounds().Min, draw.Over)
+	return framed
+}
 
 // flashes cover the scene for a frame each.
 var flashes = []image.Image{

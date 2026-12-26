@@ -1,7 +1,12 @@
 package main
 
 import (
+	"errors"
 	"image"
+	"image/color"
+	"image/png"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -39,6 +44,7 @@ func TestEverythingCanBeDrawn(t *testing.T) {
 		Data{Kind: "scene"},
 		Data{Kind: "exclamation", Content: "objection", CharacterName: "phoenix"},
 		Data{Kind: "dialog", CharacterName: "phoenix", Content: "Hello", Evidence: evidencePath},
+		Data{Kind: "evidence", Evidence: evidencePath},
 		Data{Kind: "dialog", CharacterName: "maya", Content: "Hello", Pan: true, Name: "真宵"},
 		Data{Kind: "exclamation", Content: "ridiculous"},
 		Data{Kind: "animation", CharacterName: "edgeworth", AnimationName: "edgeworth-damage", Pan: true},
@@ -105,6 +111,65 @@ func TestEvidence(t *testing.T) {
 	fromTheRight.CharacterName = "edgeworth"
 	if got := len(audiosOf(newVideo(line, fromTheRight), "evidenceshoop")); got != 2 {
 		t.Errorf("the evidence changes of side %d times, want 2", got)
+	}
+}
+
+func TestPhoto(t *testing.T) {
+	line := Data{Kind: "dialog", CharacterName: "phoenix", Content: "Look", Evidence: evidencePath}
+	photo := Data{Kind: "evidence", Evidence: evidencePath}
+	video := newVideo(line, photo, line)
+	one := len(newVideo(line).frames)
+	if got := len(audiosOf(video, "evidenceshoop")); got != 3 {
+		t.Errorf("the evidence sounds %d times, want 3", got)
+	}
+
+	shown := video.frames[one : len(video.frames)-one]
+	if got := len(shown) * 1000 / 18; got != photoMs {
+		t.Errorf("the photo is shown for %d ms, want %d", got, photoMs)
+	}
+	width := 0
+	for i, frame := range shown {
+		if frame.Photo == nil || frame.Scene != shown[0].Scene || frame.Page.Text != "" {
+			t.Fatalf("the frame %d of the photo does not show it alone over a scene", i)
+		}
+		if got := frame.Photo.Bounds().Dx(); got < width {
+			t.Fatalf("the photo gets smaller in the frame %d: from %d to %d", i, width, got)
+		} else {
+			width = got
+		}
+	}
+
+	painter := NewPainter()
+	before := painter.Paint(Frame{Scene: shown[0].Scene}).RGBAAt(1, 1)
+	painted := painter.Paint(shown[len(shown)-1])
+	if after := painted.RGBAAt(1, 1); after.A != 255 || after.R >= before.R/2 {
+		t.Errorf("the scene goes from %v to %v, want it darker", before, after)
+	}
+	if got := painted.RGBAAt((videoWidth-width)/2+1, videoHeight/2); got != (color.RGBA{255, 255, 255, 255}) {
+		t.Errorf("the border is %v, want white", got)
+	}
+	if got := painter.Paint(Frame{Scene: shown[0].Scene}).RGBAAt(1, 1); got != before {
+		t.Errorf("the scene is %v after the photo, want %v", got, before)
+	}
+}
+
+func TestPhotosOfAnyShapeFit(t *testing.T) {
+	for _, size := range []image.Point{{1, 1}, {3, 4000}, {4000, 3}, {900, 600}} {
+		path := filepath.Join(t.TempDir(), "photo.png")
+		file, err := os.Create(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = errors.Join(png.Encode(file, image.NewRGBA(image.Rectangle{Max: size})), file.Close())
+		if err != nil {
+			t.Fatal(err)
+		}
+		photos := loadPhotos(path)
+		got := photos[len(photos)-1].Bounds().Size()
+		width, height := videoWidth-2*photoMargin, videoHeight-2*photoMargin
+		if got.X > width || got.Y > height || got.X != width && got.Y != height {
+			t.Errorf("%v is shown with %v, want it to fill %dx%d", size, got, width, height)
+		}
 	}
 }
 
@@ -309,6 +374,7 @@ func TestUnknownNamesAreExplained(t *testing.T) {
 		{"sound", Data{Kind: "sound", Content: "?"}, "gavel"},
 		{"exclamation", Data{Kind: "exclamation", Content: "?"}, "holdit"},
 		{"voice", Data{Kind: "exclamation", Content: "holdit", CharacterName: "?"}, "phoenix"},
+		{"nothing to show", Data{Kind: "evidence"}, "path of an image"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

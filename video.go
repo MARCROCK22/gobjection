@@ -117,6 +117,8 @@ func (v *Video) add(data Data) {
 		v.addExclamation(data)
 	case "scene":
 		v.addEmptyScene(data)
+	case "evidence":
+		v.addPhoto(data)
 	case "gavel":
 		v.addGavel(data)
 	case "verdict":

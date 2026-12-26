@@ -7,7 +7,8 @@ import (
 
 const (
 	// The assets are pixel art made for this resolution. Scenes are composed
-	// at that size and then scaled up; only the text is drawn at full size.
+	// at that size and then scaled up; only the text and the photos are drawn at
+	// full size.
 	sceneWidth  = 256
 	sceneHeight = 192
 	sceneScale  = 2
@@ -21,13 +22,14 @@ const (
 type Frame struct {
 	Scene
 	Shake image.Point // how far the scene is from its place
+	Photo image.Image // covers the scene, which is darker around it
 	Page  Page
 	Typed int // how many characters of the page are visible
 
 	ElapsedMs float64 // since the dialog started, if its text moves
 }
 
-// Scene is a frame without its text: some images, from back to front. It is an
+// Scene is a frame without its text and its photo: some images, from back to front. It is an
 // array so that scenes can be compared, and may have empty layers.
 type Scene [maxLayers]Layer
 
