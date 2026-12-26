@@ -7,6 +7,8 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -20,10 +22,14 @@ func main() {
 	download := flag.Bool("download-model", false, "download the model that auto_pose needs (about 380 MB)")
 	flag.Parse()
 	if *download {
-		if err := downloadModel(); err != nil {
+		folder, err := enterProgramFolder()
+		if err == nil {
+			err = downloadModel()
+		}
+		if err != nil {
 			log.Fatalf("Error: %v", err)
 		}
-		log.Printf("The model is ready in %s", modelFolder)
+		log.Printf("The model is ready in %s", filepath.Join(folder, modelFolder))
 		return
 	}
 	if flag.NArg() < 1 || flag.NArg() > 2 {
@@ -40,11 +46,18 @@ func main() {
 	if err != nil {
 		log.Fatalf("Error: %v", err)
 	}
+	absoluteOutputPath, err := filepath.Abs(outputPath)
+	if err != nil {
+		log.Fatalf("Error: %v", err)
+	}
+	if _, err := enterProgramFolder(); err != nil {
+		log.Fatalf("Error: %v", err)
+	}
 
 	defer exitIfExplained()
 	video := NewVideo(options)
 	log.Printf("Rendering %s...", outputPath)
-	err = video.Save(outputPath)
+	err = video.Save(absoluteOutputPath)
 	if errors.Is(err, exec.ErrNotFound) {
 		log.Fatal("Error: FFmpeg has to be installed and in the PATH.")
 	}
@@ -52,6 +65,38 @@ func main() {
 		log.Fatalf("Error: %v", err)
 	}
 	log.Printf("Done in %.1f s", time.Since(start).Seconds())
+}
+
+// enterProgramFolder makes the folder of the assets and the model the current
+// one, so that the program can be run from anywhere. It is the one of the
+// executable, unless that one is temporary because of "go run".
+func enterProgramFolder() (string, error) {
+	current, err := os.Getwd()
+	if err != nil {
+		return "", err
+	}
+	executable, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	if executable, err = filepath.EvalSymlinks(executable); err != nil {
+		return "", err
+	}
+	folder, err := findProgramFolder(filepath.Dir(executable), current)
+	if err != nil {
+		return "", err
+	}
+	return folder, os.Chdir(folder)
+}
+
+// findProgramFolder returns the first of the folders that has the assets.
+func findProgramFolder(folders ...string) (string, error) {
+	for _, folder := range folders {
+		if exists(filepath.Join(folder, charactersFolder)) {
+			return folder, nil
+		}
+	}
+	return "", fmt.Errorf("there is no %s in any of these folders: %s", charactersFolder, strings.Join(folders, ", "))
 }
 
 // exitIfExplained has to be deferred. It hides where a panic of log.Panicf

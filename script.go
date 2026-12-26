@@ -31,10 +31,14 @@ func readScript(path string) (VideoOptions, error) {
 		return VideoOptions{}, fmt.Errorf("read script %s: there is something after its end", path)
 	}
 
+	folder, err := filepath.Abs(filepath.Dir(path))
+	if err != nil {
+		return VideoOptions{}, err
+	}
 	for i := range options.Data {
 		evidence := &options.Data[i].Evidence
 		if *evidence != "" && !filepath.IsAbs(*evidence) {
-			*evidence = filepath.Join(filepath.Dir(path), *evidence)
+			*evidence = filepath.Join(folder, *evidence)
 		}
 	}
 	return options, nil

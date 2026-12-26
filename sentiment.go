@@ -32,7 +32,7 @@ type SentimentModel struct {
 var sentimentModel = sync.OnceValue(func() *SentimentModel {
 	model, err := loadSentimentModel()
 	if errors.Is(err, fs.ErrNotExist) {
-		log.Panicf("auto_pose needs a model. Download it with: go run . -download-model (%v)", err)
+		log.Panicf("auto_pose needs a model. Download it by running this program with -download-model (%v)", err)
 	}
 	if err != nil {
 		log.Panicf("failed to load the model of the sentiments: %v", err)

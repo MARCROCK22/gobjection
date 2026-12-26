@@ -24,8 +24,10 @@ cd gobjection
 go run . script.json output.mp4
 ```
 
-The output is `output.mp4` by default. Run it from the folder of the project, because that is
-where it looks for the `assets` folder.
+The output is `output.mp4` by default.
+
+To use it from any folder, build it with `go build` and run the executable that appears. It has to
+stay next to the `assets` folder.
 
 ## Your first script
 
@@ -131,7 +133,7 @@ your computer without a connection. It is optional and has to be downloaded once
 go run . -download-model
 ```
 
-It is saved in `models/sentiment`; delete that folder to remove it. It is not good at sarcasm, so
+It is saved in `models/sentiment`, next to `assets`; delete that folder to remove it. It is not good at sarcasm, so
 set the `pose` yourself where it matters.
 
 ### If something is wrong
