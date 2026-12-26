@@ -113,8 +113,12 @@ which other fields it uses:
 More about some of the fields:
 
 - **`name`** is the name shown above the text, if you don't want the one of the character.
-- **`pose`** depends on the character. Without it, they use their usual one.
-- **`evidence`** is the path of an image, relative to the folder of the script.
+- **`pose`** depends on the character. Without it, they use their usual one. To see what a pose
+  looks like, open its GIF: `sweating` of `phoenix` is
+  `assets/characters/phoenix/phoenix-sweating-talk.gif`.
+- **`evidence`** is the path of an image, relative to the folder of the script. It is shrunk to fit
+  in 64×64 pixels (the whole scene is 256×192), so crop it to what matters and make sure that any
+  text is short and large.
 - **`location`** is `left`, `center`, `right`, `judge`, `counsel` (next to the defense) or
   `court` (the courtroom from afar). By default, it is the usual place of the character.
 - **`pan`** moves the camera to the character instead of cutting. It works between `left`,
@@ -166,7 +170,8 @@ it happened in the entry 2 of the script, a "dialog"
 `viola`, `wellington`, `will`, `yanni`
 
 The animations of each one are the GIFs of `assets/characters/<character>` that neither contain
-`-talk` nor end in `-idle`, such as `phoenix-deskslam`.
+`-talk` nor end in `-idle`, such as `phoenix-deskslam`. They last as long as the GIF, usually
+between half a second and two seconds.
 
 </details>
 
