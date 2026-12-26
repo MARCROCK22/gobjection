@@ -1,0 +1,103 @@
+name: release
+
+# It is published by pushing a tag, such as v1.1.0. The ones with a hyphen, such
+# as v1.1.0-beta, are pre-releases.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the notes need the previous tag
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: bash .github/package.sh "$TAG"
+      - name: Write the notes
+        run: |
+          previous=$(git describe --tags --abbrev=0 "$TAG^")
+          {
+            echo "## Changes since $previous"
+            echo
+            git log --reverse --format='- %s' "$previous..$TAG"
+            echo
+            sed "s/VERSION/$TAG/g" .github/release-notes.md
+          } > dist/notes.md
+          cat dist/notes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/notes.md
+          compression-level: 0 # they are already compressed
+          retention-days: 1
+
+  try:
+    needs: package
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-amd64
+            extract: tar -xf
+            install-ffmpeg: sudo apt-get update && sudo apt-get install -y ffmpeg
+          - os: windows-latest
+            target: windows-amd64
+            extract: 7z x -bso0
+            install-ffmpeg: choco install ffmpeg -y --no-progress
+          - os: macos-latest
+            target: macos-arm64
+            extract: tar -xf
+            install-ffmpeg: brew install ffmpeg
+    name: try (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - name: Install FFmpeg
+        run: ${{ matrix.install-ffmpeg }}
+      - name: Render an example from another folder
+        run: |
+          folder=gobjection-$TAG-${{ matrix.target }}
+          ${{ matrix.extract }} "$folder".*
+          mkdir other
+          cd other
+          "../$folder/gobjection" "../$folder/examples/trial.json" trial.mp4
+
+  publish:
+    needs: [test, try]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - run: |
+          gh release create "$TAG" ./*.zip ./*.tar.gz --verify-tag --title "$TAG" --notes-file notes.md \
+            --prerelease=${{ contains(github.ref_name, '-') }}

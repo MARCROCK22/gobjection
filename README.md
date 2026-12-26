@@ -251,6 +251,13 @@ go vet .
 go test .
 ```
 
+GitHub publishes a release when a tag is pushed, if the tests pass:
+
+```sh
+git tag v1.1.0
+git push origin v1.1.0
+```
+
 ## License
 
 The code is under the [MIT license](LICENSE), which does not cover the assets:
