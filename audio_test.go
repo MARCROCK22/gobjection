@@ -5,8 +5,6 @@ import (
 	"encoding/binary"
 	"errors"
 	"io"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -40,21 +38,21 @@ func TestSamples(t *testing.T) {
 }
 
 func TestMixAudios(t *testing.T) {
-	path := findSound("gavel")
-	sound, err := decodeSound(path)
-	if err != nil {
-		t.Fatal(err)
+	const (
+		path     = "beep"
+		offsetMs = 100
+	)
+	sound := make([]float32, samplesIn(time.Second/2))
+	for i := range sound {
+		sound[i] = float32(i%1_000) / 1_000
 	}
-	const offsetMs = 100
+	sounds := map[string][]float32{path: sound}
 	offset := samplesIn(offsetMs * time.Millisecond)
 
-	track, err := mixAudios([]AudioInput{
+	track := mixAudios([]AudioInput{
 		{Path: path, OffsetMs: offsetMs, Volume: 0.5},
 		{Path: path, Volume: 1}, // it starts before, and they overlap
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	}, sounds)
 	if want := offset + len(sound); len(track) != want {
 		t.Fatalf("the track has %d samples, want %d", len(track), want)
 	}
@@ -72,24 +70,14 @@ func TestMixAudios(t *testing.T) {
 	}
 
 	duration := 3 * time.Second // longer than the sound, so it is repeated
-	track, err = mixAudios([]AudioInput{{Path: path, OffsetMs: offsetMs, Duration: duration, Volume: 1}})
-	if err != nil {
-		t.Fatal(err)
-	}
+	track = mixAudios([]AudioInput{{Path: path, OffsetMs: offsetMs, Duration: duration, Volume: 1}}, sounds)
 	if want := offset + samplesIn(duration); len(track) != want {
 		t.Fatalf("the repeated sound ends in the sample %d, want %d", len(track), want)
 	}
-	if again := offset + len(sound); !slices.Equal(track[again:again+1_000], sound[:1_000]) {
+	if again := offset + len(sound); !slices.Equal(track[again:again+len(sound)], sound) {
 		t.Error("the sound is not repeated")
 	}
-}
-
-func TestWrongSound(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "wrong.mp3")
-	if err := os.WriteFile(path, []byte("this is not a sound"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := mixAudios([]AudioInput{{Path: path, Volume: 1}}); err == nil || !strings.Contains(err.Error(), path) {
-		t.Errorf("got the error %v, want one that says which file is wrong", err)
+	if last := track[len(track)-1]; last > 0.01 {
+		t.Errorf("the repeated sound ends at %v instead of fading out", last)
 	}
 }

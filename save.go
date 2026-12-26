@@ -75,10 +75,11 @@ func (v *Video) Save(outputPath string) error {
 
 // writeAudioTrack mixes the audios into a temporary file of raw samples.
 func (v *Video) writeAudioTrack() (path string, err error) {
-	track, err := mixAudios(v.audios)
+	sounds, err := decodeSounds(v.audios)
 	if err != nil {
 		return "", err
 	}
+	track := mixAudios(v.audios, sounds)
 
 	file, err := os.CreateTemp("", "gobjection-*.f32le")
 	if err != nil {

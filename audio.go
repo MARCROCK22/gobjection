@@ -42,13 +42,9 @@ func (a AudioInput) span(sound []float32) (start, length int) {
 	return start, len(sound)
 }
 
-// mixAudios adds up all the sounds in a single track of interleaved samples.
-func mixAudios(audios []AudioInput) ([]float32, error) {
-	sounds, err := decodeSounds(audios)
-	if err != nil {
-		return nil, err
-	}
-
+// mixAudios adds up all the audios in a single track of interleaved samples,
+// given the sound that there is in each path.
+func mixAudios(audios []AudioInput, sounds map[string][]float32) []float32 {
 	// The track is too big to have copies of it while it grows.
 	total := 0
 	for _, audio := range audios {
@@ -67,7 +63,7 @@ func mixAudios(audios []AudioInput) ([]float32, error) {
 			track[start+i] += sound[i%len(sound)] * volume
 		}
 	}
-	return track, nil
+	return track
 }
 
 // samplesIn returns how many samples, counting all the channels, last for d.
