@@ -1,0 +1,10 @@
+{
+  "data": [
+    {"kind": "dialog", "character_name": "edgeworth", "pose": "confident", "content": "The defendant says that this code is *perfectly normal*."},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "handsondesk", "content": "That button has **never** worked, Your Honor!"},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "document", "content": "The defendant wrote this:\n> It works on my machine.\nAnd there isn't ==a single test==!"},
+    {"kind": "dialog", "character_name": "larry", "content": "^I didn't touch anything!^"},
+    {"kind": "dialog", "character_name": "maya", "pose": "cheerful", "content": "~We won the trial!~\nLet's go eat burgers!"},
+    {"kind": "dialog", "character_name": "phoenix", "pose": "pointing", "content": "~***You can also mix them!***~\nAnd to write a \\*symbol\\*, put a backslash before it."}
+  ]
+}

@@ -127,6 +127,6 @@ func drawLabel(dst draw.Image, center image.Point, text string) {
 	glyphs, width := font.layout(text, false)
 	origin := fixed.P(center.X-width.Round()/2, center.Y)
 	for _, glyph := range glyphs {
-		font.draw(dst, origin, glyph)
+		font.draw(dst, origin, glyph, 0)
 	}
 }

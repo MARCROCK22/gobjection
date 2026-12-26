@@ -22,7 +22,7 @@ var (
 	// sentenceEnd captures the punctuation at the end of a sentence that has
 	// another one after it. Japanese has no space in between, and a quote
 	// followed by "と" is not over yet.
-	sentenceEnd = regexp.MustCompile(`([.!?…؟۔]["'”’»)]*)[ \n][^\p{Ll}]|([。！？]+[」』）]*)[^。！？」』）と]`)
+	sentenceEnd = regexp.MustCompile(`([.!?…؟۔]["'”“’»)]*)[ \n][^\p{Ll}]|([。！？]+[」』）]*)[^。！？」』）と]`)
 
 	// abbreviation matches texts whose final period does not end a sentence,
 	// such as "Mr." or "J.".
@@ -37,20 +37,27 @@ const (
 
 // Page is a text that fits in the textbox at once.
 type Page struct {
-	Text string // lines separated by "\n"
-	RTL  bool   // whether it is read from right to left
+	Text   string // lines separated by "\n"
+	RTL    bool   // whether it is read from right to left
+	Styles Styles // of the characters of Text
 }
 
 // paginate splits content into pages. Line breaks in content are kept, and
 // every paragraph starts on a new page.
 func paginate(font *Font, content string) []Page {
 	var pages []Page
-	for _, paragraph := range blankLines.Split(content, -1) {
-		rtl := isRTL(paragraph)
-		text, rest := "", markThaiWords(trimSpaces(font.drawable(paragraph)))
+	for _, paragraph := range blankLines.Split(joinAccents(content), -1) {
+		styled := parseStyles(paragraph).only(font.canDraw)
+		rtl := isRTL(string(styled.chars))
+		styled = styled.withQuotationMarks(rtl)
+
+		text, rest := "", markThaiWords(trimSpaces(string(styled.chars)))
+		letters := styled.only(isVisible).styles // what follows only changes the spaces
 		for rest != "" {
-			text, rest = cutPage(font, rest, rtl)
-			pages = append(pages, Page{Text: withoutWordBreaks(text), RTL: rtl})
+			text, rest = cutPage(font, rest, letters, rtl)
+			page := Page{Text: withoutWordBreaks(text), RTL: rtl}
+			page.Styles, letters = takeStyles(page.Text, letters)
+			pages = append(pages, page)
 		}
 	}
 	return pages
@@ -83,15 +90,18 @@ func trimSpaces(text string) string {
 
 // cutPage splits text after the lines that fit in a page. To read better, the
 // page is cut shorter if it would end with the start of a sentence or leave a
-// single line for the next page.
-func cutPage(font *Font, text string, rtl bool) (page, rest string) {
+// single line for the next page. letters are the styles of its visible
+// characters, and there may be more.
+func cutPage(font *Font, text string, letters []Style, rtl bool) (page, rest string) {
 	var lines []string
 	var ends []int // where each line ends in text
 	rest = text
+	lettersLeft := letters
 	for rest != "" && len(lines) < linesPerPage {
 		start := len(text) - len(rest)
 		var line string
-		line, rest = cutLine(font, rest, rtl)
+		line, rest = cutLine(font, rest, lettersLeft, rtl)
+		_, lettersLeft = takeStyles(line, lettersLeft)
 		lines = append(lines, line)
 		ends = append(ends, start+len(line))
 	}
@@ -101,7 +111,7 @@ func cutPage(font *Font, text string, rtl bool) (page, rest string) {
 
 	last := len(ends) - 1
 	end := lastSentenceEnd(text, ends[last-1], ends[last])
-	if _, afterNextLine := cutLine(font, rest, rtl); end == 0 && afterNextLine == "" {
+	if _, afterNextLine := cutLine(font, rest, lettersLeft, rtl); end == 0 && afterNextLine == "" {
 		end = lastSentenceEnd(text, ends[last-2], ends[last-1])
 		if end == 0 {
 			end = ends[last-1]
@@ -110,7 +120,7 @@ func cutPage(font *Font, text string, rtl bool) (page, rest string) {
 	if end == 0 {
 		return strings.Join(lines, "\n"), rest
 	}
-	page, _ = cutPage(font, text[:end], rtl)
+	page, _ = cutPage(font, text[:end], letters, rtl)
 	return page, strings.TrimLeft(text[end:], " \n"+string(wordBreak))
 }
 
@@ -129,16 +139,16 @@ func lastSentenceEnd(text string, from, to int) int {
 
 // cutLine splits text after its first line: up to a line break or the last word
 // that fits. A word is only split if it is wider than a whole line.
-func cutLine(font *Font, text string, rtl bool) (line, rest string) {
+func cutLine(font *Font, text string, letters []Style, rtl bool) (line, rest string) {
 	line, rest, _ = strings.Cut(text, "\n")
 	end, next := 0, 0 // last place where the line can be cut
 	var previous rune
 	for i, char := range line + " " {
 		isSpace := char == ' ' || char == wordBreak
 		if isSpace || canCutBetween(previous, char) {
-			if !fitsInLine(font, line[:i], rtl) {
+			if !fitsInLine(font, line[:i], letters, rtl) {
 				if end == 0 {
-					end = cutWord(font, line[:i], rtl)
+					end = cutWord(font, line[:i], letters, rtl)
 					next = end
 				}
 				return text[:end], text[next:]
@@ -155,12 +165,12 @@ func cutLine(font *Font, text string, rtl bool) (line, rest string) {
 
 // cutWord returns where to split a word that is wider than a line, without
 // separating marks and Thai vowels from their letter.
-func cutWord(font *Font, word string, rtl bool) int {
+func cutWord(font *Font, word string, letters []Style, rtl bool) int {
 	end := len(word)
 	var previous rune
 	for i, char := range word {
 		if i > 0 && canCutThai(previous, char) {
-			if end < len(word) && !fitsInLine(font, word[:i], rtl) {
+			if end < len(word) && !fitsInLine(font, word[:i], letters, rtl) {
 				break
 			}
 			end = i
@@ -170,8 +180,10 @@ func cutWord(font *Font, word string, rtl bool) int {
 	return end
 }
 
-func fitsInLine(font *Font, text string, rtl bool) bool {
-	_, width := font.layout(withoutWordBreaks(text), rtl)
+func fitsInLine(font *Font, text string, letters []Style, rtl bool) bool {
+	line := withoutWordBreaks(text)
+	styles, _ := takeStyles(line, letters)
+	_, width := font.layoutStyled(line, styles, rtl)
 	return width.Floor() <= maxLineWidth
 }
 

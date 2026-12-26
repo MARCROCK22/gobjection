@@ -113,16 +113,13 @@ var otherFont = sync.OnceValue(func() *Font {
 
 // mask returns the shape of a line of text drawn at another size.
 func (f *Font) mask(line string, size float64) *image.Alpha {
-	const (
-		em  = shapedSize
-		dot = 2 // pixels that each dot of the typefaces takes at that size
-	)
+	const em = shapedSize
 	glyphs, width := f.layout(line, isRTL(line))
 	full := image.NewAlpha(image.Rect(-em, -2*em, (width.Ceil()/em+2)*em, em))
 	for _, glyph := range glyphs {
 		// Dots have to fit in the ones that are left when making it smaller.
-		glyph.Offset.X = fixed.I(glyph.Offset.X.Round() / dot * dot)
-		f.draw(full, fixed.Point26_6{}, glyph)
+		glyph.Offset.X = fixed.I(glyph.Offset.X.Round() / fontDot * fontDot)
+		f.draw(full, fixed.Point26_6{}, glyph, 0)
 	}
 
 	// The size of full is a multiple of em so that the scale is exact.

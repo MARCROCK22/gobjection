@@ -89,6 +89,7 @@ The folder `examples` has a script for each thing that a video can have:
 | [`basic`](examples/basic.json) | Only dialogs: no poses, animations, music or sound effects |
 | [`poses`](examples/poses.json) | Poses chosen by hand |
 | [`auto_pose`](examples/auto_pose.json) | The same dialogs, with the poses [chosen by the model](#automatic-poses) |
+| [`text_effects`](examples/text_effects.json) | [Bold, italics, quotes, colors and text that moves](#text-effects) |
 | [`animations`](examples/animations.json) | Animations with sounds, flashes and shakes |
 | [`exclamations`](examples/exclamations.json) | Shouts, also in Spanish, with the voices of the characters and with the generic one |
 | [`music`](examples/music.json) | Starting, changing and stopping the music |
@@ -138,6 +139,24 @@ ones of *Apollo Justice* (`"aj"`).
 
 The text is split into lines and pages automatically. Besides the Latin alphabet, it supports
 Greek, Cyrillic, Chinese, Japanese, Korean, Arabic, Hebrew and Thai. Emojis are not drawn.
+
+### Text effects
+
+The `content` of a `dialog` can have these marks:
+
+| Mark | What it does |
+|---|---|
+| `*text*` | Italics |
+| `**text**` | Bold |
+| `~text~` | The letters go up and down, like a wave |
+| `^text^` | The letters tremble |
+| `==text==` | Orange, for what is important |
+| `> text` | The whole line is a quote: it is blue and between quotation marks |
+
+- They can be mixed: `~**text**~`.
+- They have to be right next to the text, so `2 * 3 * 4` is left as it is.
+- To write one of these symbols when it would be taken as a mark, put `\` before it. In JSON it is
+  written twice: `"\\*text\\*"`.
 
 ### Automatic poses
 

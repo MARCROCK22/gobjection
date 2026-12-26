@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"log"
+	"math"
 	"os"
 	"strings"
 	"sync"
@@ -22,6 +23,8 @@ import (
 
 // These sizes make each dot of the fonts take 2x2 pixels, like the sprites.
 const (
+	fontDot = 2
+
 	worldSize  = 32
 	shapedSize = 32
 )
@@ -122,29 +125,68 @@ func (f *Font) has(char rune) bool {
 // invisible characters. Letters and numbers missing from the font are kept, so
 // that it is noticeable that some text cannot be read.
 func (f *Font) drawable(text string) string {
-	// NFC joins letters with their accents, which the font only has together.
 	return strings.Map(func(char rune) rune {
-		if f.has(char) || unicode.IsSpace(char) || unicode.In(char, unicode.L, unicode.N) {
+		if f.canDraw(char) {
 			return char
 		}
 		return -1
-	}, norm.NFC.String(text))
+	}, joinAccents(text))
+}
+
+func (f *Font) canDraw(char rune) bool {
+	return f.has(char) || unicode.IsSpace(char) || unicode.In(char, unicode.L, unicode.N)
+}
+
+// joinAccents joins letters with their accents, which the font only has together.
+func joinAccents(text string) string {
+	return norm.NFC.String(text)
 }
 
 // draw draws a glyph of a line that starts at origin.
-func (f *Font) draw(dst draw.Image, origin fixed.Point26_6, glyph Glyph) {
-	dot := origin.Add(glyph.Offset)
+func (f *Font) draw(dst draw.Image, origin fixed.Point26_6, glyph Glyph, style Style) {
+	position, mask, maskPoint := f.glyphMask(origin.Add(glyph.Offset), glyph)
+	drawAt := func(x int) {
+		if style&Italic == 0 {
+			draw.DrawMask(dst, position.Add(image.Pt(x, 0)), style.color(), image.Point{}, mask, maskPoint, draw.Over)
+			return
+		}
+		for y := range position.Dy() {
+			row := image.Rect(position.Min.X, position.Min.Y+y, position.Max.X, position.Min.Y+y+1)
+			slant := slantOf(origin.Y.Round() - 1 - row.Min.Y)
+			draw.DrawMask(dst, row.Add(image.Pt(x+slant, 0)), style.color(), image.Point{}, mask, maskPoint.Add(image.Pt(0, y)), draw.Over)
+		}
+	}
+	drawAt(0)
+	if style&Bold != 0 {
+		drawAt(boldness(glyph.Char))
+	}
+}
+
+// boldness returns how much thicker the lines of a bold character are. The ones
+// with many lines would be a blot if they got a whole dot.
+func boldness(char rune) int {
+	if isCJK(char) || unicode.In(char, unicode.Hangul, unicode.Thai) {
+		return fontDot / 2
+	}
+	return fontDot
+}
+
+// slantOf returns how far to the right the pixels of an italic letter go, given
+// their height over the line. They move by whole dots, and so do the rows.
+func slantOf(height int) int {
+	const dotsPerStep = 3
+	return fontDot * int(math.Floor(float64(height)/(dotsPerStep*fontDot)))
+}
+
+// glyphMask returns the shape of a glyph and where to draw it.
+func (f *Font) glyphMask(dot fixed.Point26_6, glyph Glyph) (position image.Rectangle, mask image.Image, maskPoint image.Point) {
 	if glyph.Shaped {
 		mask := f.shapedMask(glyph.ID)
 		// Whole pixels keep the dots of the font sharp.
-		position := mask.Bounds().Add(image.Pt(dot.X.Round(), dot.Y.Round()))
-		draw.DrawMask(dst, position, image.White, image.Point{}, mask, mask.Bounds().Min, draw.Over)
-		return
+		return mask.Bounds().Add(image.Pt(dot.X.Round(), dot.Y.Round())), mask, mask.Bounds().Min
 	}
-	position, mask, maskPoint, _, ok := f.typefaceFor(glyph.Char).Glyph(dot, glyph.Char)
-	if ok {
-		draw.DrawMask(dst, position, image.White, image.Point{}, mask, maskPoint, draw.Over)
-	}
+	position, mask, maskPoint, _, _ = f.typefaceFor(glyph.Char).Glyph(dot, glyph.Char)
+	return position, mask, maskPoint
 }
 
 // shapedMask returns the shape of a glyph of the shaped typeface, with its dot

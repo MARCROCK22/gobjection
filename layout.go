@@ -19,7 +19,7 @@ import (
 type Glyph struct {
 	Index  int             // position in the line of the character it belongs to
 	Offset fixed.Point26_6 // from the start of the line
-	Char   rune            // what to draw, unless it is Shaped
+	Char   rune            // what to draw, unless it is Shaped: then it is only one of its characters
 	Shaped bool            // whether the shaped typeface draws it
 	ID     shapedfont.GID  // what to draw if it is Shaped
 }
@@ -47,6 +47,20 @@ func (f *Font) layout(line string, rtl bool) (glyphs []Glyph, width fixed.Int26_
 		}
 	}
 	return glyphs, width
+}
+
+// layoutStyled is like layout, but leaves space for what the bold letters grow.
+// The ones that are shaped don't get it, since they may be joined.
+func (f *Font) layoutStyled(line string, styles Styles, rtl bool) (glyphs []Glyph, width fixed.Int26_6) {
+	glyphs, width = f.layout(line, rtl)
+	var grown fixed.Int26_6
+	for i, glyph := range glyphs {
+		glyphs[i].Offset.X += grown
+		if styles.of(glyph.Index)&Bold != 0 && !glyph.Shaped {
+			grown += fixed.I(boldness(glyph.Char))
+		}
+	}
+	return glyphs, width + grown
 }
 
 func (f *Font) layoutSimple(glyphs []Glyph, x fixed.Int26_6, text []rune, run textRun) ([]Glyph, fixed.Int26_6) {
@@ -91,6 +105,7 @@ func (f *Font) layoutShaped(glyphs []Glyph, x fixed.Int26_6, text []rune, run te
 		glyphs = append(glyphs, Glyph{
 			Index:  glyph.TextIndex(),
 			Offset: fixed.Point26_6{X: x + glyph.XOffset, Y: -glyph.YOffset},
+			Char:   text[glyph.TextIndex()],
 			Shaped: true,
 			ID:     glyph.GlyphID,
 		})

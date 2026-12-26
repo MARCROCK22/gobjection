@@ -62,6 +62,9 @@ func TestAutoPose(t *testing.T) {
 	if pose := poseOf(Data{CharacterName: "phoenix", Content: "good", Pose: "sweating"}); pose != "sweating" {
 		t.Errorf("the pose of the script was changed to %s", pose)
 	}
+	if pose := poseOf(Data{CharacterName: "phoenix", Content: "**good**"}); !slices.Contains(phoenix.moods[Positive], pose) {
+		t.Errorf("a happy text in bold is said as %s", pose)
+	}
 	if pose := poseOf(Data{CharacterName: "godot", Content: "good"}); pose != "normal" {
 		t.Errorf("a character without happy poses is %s", pose)
 	}

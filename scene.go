@@ -23,6 +23,8 @@ type Frame struct {
 	Shake image.Point // how far the scene is from its place
 	Page  Page
 	Typed int // how many characters of the page are visible
+
+	ElapsedMs float64 // since the dialog started, if its text moves
 }
 
 // Scene is a frame without its text: some images, from back to front. It is an

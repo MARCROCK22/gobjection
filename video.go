@@ -171,7 +171,7 @@ func (v *Video) addDialog(data Data) {
 	character := v.character(data.CharacterName)
 	pose := character.pose(data.Pose)
 	if data.Pose == "" && v.sentimentOf != nil {
-		pose = character.poseFor(v.sentimentOf(data.Content), data.Content)
+		pose = character.poseFor(v.sentimentOf(withoutMarks(data.Content)), data.Content)
 	}
 	shot := Shot{
 		Location: cmp.Or(data.Location, character.Location),
@@ -211,7 +211,11 @@ func (v *Video) addDialog(data Data) {
 		if finished {
 			scene.addArrow(page.RTL, elapsedMs)
 		}
-		v.frames = append(v.frames, Frame{Scene: scene, Page: page, Typed: typed})
+		frame := Frame{Scene: scene, Page: page, Typed: typed}
+		if page.Styles.move() {
+			frame.ElapsedMs = elapsedMs
+		}
+		v.frames = append(v.frames, frame)
 		elapsedMs += frameMs
 	}
 

@@ -4,7 +4,6 @@ import (
 	"image"
 	"io"
 	"strings"
-	"unicode/utf8"
 
 	"golang.org/x/image/draw"
 	"golang.org/x/image/math/fixed"
@@ -61,26 +60,35 @@ func (p *Painter) Paint(frame Frame) *image.RGBA {
 		shaken := scene.Bounds().Add(frame.Shake.Mul(sceneScale))
 		draw.Draw(p.canvas, shaken, scene, image.Point{}, draw.Src)
 	}
-	p.drawText(frame.Page, frame.Typed)
+	p.drawText(frame.Page, frame.Typed, frame.ElapsedMs)
 	return p.canvas
 }
 
 // drawText draws the first characters of a page. The place of each one depends
 // on the whole line, so that they do not move while the rest is typed.
-func (p *Painter) drawText(page Page, typed int) {
+func (p *Painter) drawText(page Page, typed int, elapsedMs float64) {
 	font := textFont()
+	start := 0 // character of the page where the line starts
 	for i, line := range strings.Split(page.Text, "\n") {
-		glyphs, width := font.layout(line, page.RTL)
+		chars := []rune(line)
+		styles := page.Styles
+		if styles != "" {
+			styles = styles[start : start+len(chars)]
+		}
+		glyphs, width := font.layoutStyled(line, styles, page.RTL)
 		origin := fixed.P(textX, textY+i*lineHeight)
 		if page.RTL {
 			origin.X = fixed.I(videoWidth-textX) - width
 		}
+		letters := movingTogether(chars)
 		for _, glyph := range glyphs {
-			if glyph.Index < typed {
-				font.draw(p.canvas, origin, glyph)
+			if start+glyph.Index < typed {
+				style := styles.of(glyph.Index)
+				offset := style.offset(start+letters[glyph.Index], elapsedMs)
+				font.draw(p.canvas, origin.Add(offset), glyph, style)
 			}
 		}
-		typed -= utf8.RuneCountInString(line) + 1 // and the line break
+		start += len(chars) + 1 // and the line break
 	}
 }
 

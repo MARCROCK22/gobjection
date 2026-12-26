@@ -19,7 +19,7 @@ type VideoOptions struct {
 
 // Data is one entry of the script. Kind decides which other fields are used:
 //   - "dialog": CharacterName says Content, in some Pose and maybe showing some
-//     Evidence.
+//     Evidence. Content can have marks like the ones of Markdown: see parseStyles.
 //   - "animation": CharacterName performs AnimationName, such as
 //     "phoenix-deskslam".
 //   - "exclamation": Content, such as "objection", is shouted with the voice of
