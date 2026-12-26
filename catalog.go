@@ -3,6 +3,7 @@ package main
 import (
 	"hash/fnv"
 	"log"
+	"maps"
 	"path"
 	"strings"
 	"sync"
@@ -12,7 +13,7 @@ import (
 
 const (
 	charactersFolder       = "assets/characters"        // the ones of the games
-	customCharactersFolder = "assets/custom_characters" // any others; it may not exist, like the one of the script
+	customCharactersFolder = "assets/custom_characters" // any others; it may not exist
 )
 
 // Character is someone who can appear in a video.
@@ -258,27 +259,34 @@ const (
 	exclamationsFolder = "assets/exclamations"
 )
 
+var (
+	audioExtensions  = []string{".wav", ".mp3", ".ogg", ".m4a", ".flac"}
+	bubbleExtensions = []string{".gif", ".png"}
+)
+
+// sounds are the sound effects of the program.
 var sounds = sync.OnceValue(func() map[string]string {
 	sounds := make(map[string]string)
-	for name, path := range findFiles(soundsFolder, ".wav", ".mp3") {
+	for name, path := range findFiles(soundsFolder, audioExtensions...) {
 		sounds[strings.TrimPrefix(name, "sfx-")] = path
 	}
 	return sounds
 })
 
-// findSound returns the path of a sound effect.
+// findSound returns the path of a sound effect of the program.
 func findSound(name string) string {
 	return choose("sound", sounds(), name)
 }
 
-var songs = sync.OnceValue(func() map[string]string {
-	return findFiles(songsFolder, ".mp3")
-})
-
-// voices are the exclamations of each character, such as "objection-phoenix".
-var voices = sync.OnceValue(func() map[string]string {
-	return findFiles(exclamationsFolder, ".wav", ".mp3")
-})
+// addOwn returns some files of the program along with the ones that a script
+// has in its folder, which are used instead of any others with the same name.
+func addOwn(files map[string]string, folder string, extensions []string) map[string]string {
+	all := maps.Clone(files)
+	if exists(folder) {
+		maps.Copy(all, findFiles(folder, extensions...))
+	}
+	return all
+}
 
 // Place is a part of the courtroom.
 type Place struct {

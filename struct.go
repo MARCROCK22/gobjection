@@ -12,9 +12,9 @@ type VideoOptions struct {
 	// the characters say. It needs a model that has to be downloaded.
 	AutoPose bool `json:"auto_pose"`
 
-	// CharactersFolder has the characters that only this script uses. It may
-	// not exist.
-	CharactersFolder string `json:"-"`
+	// Folder is the one of the script. It may have the folders "characters",
+	// "music", "sounds" and "exclamations", with what only this script uses.
+	Folder string `json:"-"`
 }
 
 // Data is one entry of the script. Kind decides which other fields are used:
@@ -22,8 +22,8 @@ type VideoOptions struct {
 //     Evidence.
 //   - "animation": CharacterName performs AnimationName, such as
 //     "phoenix-deskslam".
-//   - "exclamation": Content is "objection", "holdit", "takethat" or
-//     "ridiculous", with the voice of CharacterName if there is one.
+//   - "exclamation": Content, such as "objection", is shouted with the voice of
+//     CharacterName if there is one.
 //   - "scene": an empty Location is shown for a moment.
 //   - "gavel": the judge slams the gavel, as many Times as said.
 //   - "verdict": the letters of Content, which should be few, are slammed over

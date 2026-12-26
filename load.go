@@ -37,13 +37,14 @@ func memoize[T any](load func(name string) T) func(name string) T {
 }
 
 // findFiles returns the paths of the files inside a folder that have one of the
-// extensions. Their names include the subfolder, but not the extension.
+// extensions, in lowercase. Their names include the subfolder, but not the
+// extension.
 func findFiles(folder string, extensions ...string) map[string]string {
 	folder = filepath.ToSlash(folder)
 	files := make(map[string]string)
 	err := filepath.WalkDir(folder, func(file string, entry fs.DirEntry, err error) error {
 		extension := path.Ext(file)
-		if err != nil || !slices.Contains(extensions, extension) {
+		if err != nil || !slices.Contains(extensions, strings.ToLower(extension)) {
 			return err
 		}
 		file = filepath.ToSlash(file)

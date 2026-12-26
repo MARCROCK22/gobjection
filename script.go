@@ -11,7 +11,7 @@ import (
 )
 
 // readScript reads the options of a video from a JSON file. The paths of the
-// evidence are relative to its folder, which may have characters as well.
+// evidence are relative to its folder.
 func readScript(path string) (VideoOptions, error) {
 	text, err := os.ReadFile(path)
 	if err != nil {
@@ -35,7 +35,7 @@ func readScript(path string) (VideoOptions, error) {
 	if err != nil {
 		return VideoOptions{}, err
 	}
-	options.CharactersFolder = filepath.Join(folder, "characters")
+	options.Folder = folder
 	for i := range options.Data {
 		evidence := &options.Data[i].Evidence
 		if *evidence != "" && !filepath.IsAbs(*evidence) {

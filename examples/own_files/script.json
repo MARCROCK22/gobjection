@@ -1,0 +1,15 @@
+{
+  "data": [
+    {"kind": "music", "content": "march"},
+    {"kind": "dialog", "character_name": "judge", "content": "What is this music? It is not from this court!"},
+    {"kind": "exclamation", "content": "eureka", "character_name": "maya"},
+    {"kind": "dialog", "character_name": "maya", "pose": "cheerful", "content": "It's mine! I put it next to my script."},
+    {"kind": "sound", "content": "boing"},
+    {"kind": "animation", "character_name": "edgeworth", "animation_name": "edgeworth-damage"},
+    {"kind": "dialog", "character_name": "edgeworth", "pose": "handondesk", "content": "And that sound?"},
+    {"kind": "dialog", "character_name": "maya", "pose": "confident", "content": "Mine too! Do you want to hear it again?"},
+    {"kind": "music"},
+    {"kind": "exclamation", "content": "nope", "character_name": "edgeworth"},
+    {"kind": "dialog", "character_name": "judge", "pose": "warning", "content": "Even a still image can be a shout. I have seen it all."}
+  ]
+}

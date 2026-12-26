@@ -1,35 +1,39 @@
 package main
 
 import (
+	"cmp"
 	"image"
 	"image/color"
 	"math"
-	"sync"
+	"path/filepath"
+	"strings"
 
 	"golang.org/x/image/draw"
 )
 
-const exclamationMs = 1_300
+const (
+	exclamationMs = 1_300
+	stillBubbleMs = 720 // how long the bubbles that are not GIFs are shown
+)
 
-// bubbles are what is seen in each exclamation.
-var bubbles = map[string]func() *Sprites{
-	"objection":  func() *Sprites { return loadSprites("assets/exclamations/objection.gif") },
-	"holdit":     func() *Sprites { return loadSprites("assets/exclamations/holdit.gif") },
-	"takethat":   func() *Sprites { return loadSprites("assets/exclamations/takethat.gif") },
-	"ridiculous": loadRidiculous,
-}
-
-// loadRidiculous returns the only bubble that is not a GIF, nor has the size of
-// a scene.
-var loadRidiculous = sync.OnceValue(func() *Sprites {
-	img := loadImage("assets/exclamations/ridiculous.png")
-	return &Sprites{images: []image.Image{shrink(img, sceneHeight)}, endsMs: []int{720}}
+// loadBubble returns what is seen in an exclamation. If it is not a GIF, it can
+// have any size.
+var loadBubble = memoize(func(path string) *Sprites {
+	if isGif(path) {
+		return loadSprites(path)
+	}
+	img := shrink(loadImage(path), sceneWidth, sceneHeight)
+	return &Sprites{images: []image.Image{img}, endsMs: []int{stillBubbleMs}}
 })
 
-// shrink returns an image scaled to fit in a square.
-func shrink(img image.Image, size int) image.Image {
+func isGif(path string) bool {
+	return strings.EqualFold(filepath.Ext(path), ".gif")
+}
+
+// shrink returns an image scaled to fit in a size.
+func shrink(img image.Image, maxWidth, maxHeight int) image.Image {
 	width, height := img.Bounds().Dx(), img.Bounds().Dy()
-	scale := float64(size) / float64(max(width, height))
+	scale := min(float64(maxWidth)/float64(width), float64(maxHeight)/float64(height))
 	shrunk := image.NewRGBA(image.Rect(0, 0,
 		max(1, int(math.Round(float64(width)*scale))),
 		max(1, int(math.Round(float64(height)*scale))),
@@ -39,13 +43,14 @@ func shrink(img image.Image, size int) image.Image {
 }
 
 func (v *Video) addExclamation(data Data) {
-	bubble := choose("exclamation", bubbles, data.Content)()
-	voice, ok := voices()[data.Content+"-"+data.CharacterName]
+	bubblePath := choose("exclamation", v.bubbles(), data.Content)
+	bubble := loadBubble(bubblePath)
+	voice, ok := v.voices()[data.Content+"-"+data.CharacterName]
 	if !ok {
 		if data.CharacterName != "" {
 			choose("character", v.characters, data.CharacterName)
 		}
-		voice = voices()["objection-generic"]
+		voice = cmp.Or(v.voices()[data.Content], v.voices()["objection-generic"])
 	}
 
 	v.endEvidence()
@@ -60,7 +65,7 @@ func (v *Video) addExclamation(data Data) {
 		}
 		v.frames = append(v.frames, frame)
 	}
-	if data.Content == "ridiculous" {
+	if !isGif(bubblePath) {
 		v.shake(startMs) // the GIFs already move
 	}
 }
@@ -228,7 +233,7 @@ var loadEvidence = memoize(func(path string) image.Image {
 	draw.Draw(box, box.Bounds(), background, background.Bounds().Min, draw.Src)
 
 	inside := box.Bounds().Inset(evidenceBorder)
-	img := shrink(decodeImage(path), inside.Dx())
+	img := shrink(decodeImage(path), inside.Dx(), inside.Dy())
 	center := inside.Min.Add(inside.Size().Sub(img.Bounds().Size()).Div(2))
 	draw.Draw(box, img.Bounds().Add(center), img, image.Point{}, draw.Over)
 	return box

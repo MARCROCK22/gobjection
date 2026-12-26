@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"log"
 	"math"
+	"path/filepath"
+	"sync"
 	"time"
 )
 
@@ -22,9 +24,16 @@ type Video struct {
 	frames []Frame
 	audios []AudioInput
 
-	characters map[string]string // the paths of their configs
-	places     map[string]Place
-	camera     Camera // where the last frame left it
+	// The paths of what the script can use, by name. What may be in a big folder
+	// is only looked for when it is used.
+	characters map[string]string // the paths are the ones of their configs
+	sounds     func() map[string]string
+	songs      func() map[string]string
+	bubbles    func() map[string]string
+	voices     func() map[string]string // such as "objection-phoenix"
+
+	places map[string]Place
+	camera Camera // where the last frame left it
 
 	sentimentOf func(text string) Sentiment // nil if it is not used for the poses
 
@@ -43,10 +52,10 @@ type Song struct {
 
 func NewVideo(options VideoOptions) *Video {
 	video := &Video{
-		characters: findCharacters(charactersFolder, customCharactersFolder, options.CharactersFolder),
-		places:     findPlaces(cmp.Or(options.Bench, "aj")),
-		camera:     NewCamera(),
+		places: findPlaces(cmp.Or(options.Bench, "aj")),
+		camera: NewCamera(),
 	}
+	video.findFiles(options.Folder)
 	if options.AutoPose {
 		video.sentimentOf = sentimentModel().sentimentOf
 	}
@@ -57,6 +66,25 @@ func NewVideo(options VideoOptions) *Video {
 	video.endTestimony()
 	video.endSong()
 	return video
+}
+
+// findFiles finds what the script can use: what the program has and what there
+// is in the folder of the script.
+func (v *Video) findFiles(folder string) {
+	v.characters = findCharacters(charactersFolder, customCharactersFolder, filepath.Join(folder, "characters"))
+	v.sounds = sync.OnceValue(func() map[string]string {
+		return addOwn(sounds(), filepath.Join(folder, "sounds"), audioExtensions)
+	})
+	v.songs = sync.OnceValue(func() map[string]string {
+		return addOwn(findFiles(songsFolder, audioExtensions...), filepath.Join(folder, "music"), audioExtensions)
+	})
+	exclamations := filepath.Join(folder, "exclamations")
+	v.bubbles = sync.OnceValue(func() map[string]string {
+		return addOwn(findFiles(exclamationsFolder, bubbleExtensions...), exclamations, bubbleExtensions)
+	})
+	v.voices = sync.OnceValue(func() map[string]string {
+		return addOwn(findFiles(exclamationsFolder, audioExtensions...), exclamations, audioExtensions)
+	})
 }
 
 // addEntry adds an entry of the script. If it is wrong, it logs which one is.
@@ -91,7 +119,7 @@ func (v *Video) add(data Data) {
 		v.endSong()
 		v.startSong(data.Content)
 	case "sound":
-		v.addAudio(findSound(data.Content), v.durationMs())
+		v.addAudio(choose("sound", v.sounds(), data.Content), v.durationMs())
 	default:
 		log.Panicf("unknown data kind: %s", data.Kind)
 	}
@@ -232,7 +260,7 @@ func (v *Video) addAudio(path string, offsetMs int) {
 
 func (v *Video) startSong(name string) {
 	if name != "" {
-		v.song = Song{path: choose("song", songs(), name), startMs: v.durationMs()}
+		v.song = Song{path: choose("song", v.songs(), name), startMs: v.durationMs()}
 	}
 }
 

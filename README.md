@@ -91,6 +91,7 @@ The folder `examples` has a script for each thing that a video can have:
 | [`camera`](examples/camera.json) | Places, camera movements and the other benches |
 | [`languages`](examples/languages.json) | Ten languages, with the name of the speaker changed |
 | [`custom_characters`](examples/custom_characters.json) | Characters that are not from the games |
+| [`own_files`](examples/own_files) | A script with [its own music, sounds and shouts](#using-your-own-music-sounds-and-shouts) |
 | [`trial`](examples/trial.json) | A whole trial with almost everything above |
 
 ## The script
@@ -102,7 +103,7 @@ which other fields it uses:
 |---|---|---|
 | `dialog` | A character says `content` | `character_name`, `content`, `pose`, `name`, `evidence`, `location`, `pan` |
 | `animation` | A character does an animation, with its sounds | `character_name`, `animation_name`, `location`, `pan` |
-| `exclamation` | A shout: `objection`, `holdit`, `takethat` or `ridiculous` | `content`, `character_name` (whose voice it is) |
+| `exclamation` | A [shout](#what-is-available), such as `objection` | `content`, `character_name` (whose voice it is) |
 | `scene` | Shows an empty place for two seconds | `location` (`court` by default) |
 | `gavel` | The judge bangs the gavel | `times` (1 by default) |
 | `verdict` | The letters of `content` slam in one by one, or word by word if it is not `guilty`; keep it short | `content`, `guilty` |
@@ -214,15 +215,40 @@ like the others.
 </details>
 
 <details>
-<summary><b>Voices of the shouts</b></summary>
+<summary><b>Shouts</b></summary>
+
+- In English: `objection`, `holdit`, `takethat`, `ridiculous`
+
+These are the characters with their own voice:
 
 - `holdit`: `apollo`, `edgeworth`, `mia`, `phoenix`
 - `objection`: `apollo`, `edgeworth`, `godot`, `karma`, `klavier`, `kristoph`, `mia`, `payne`, `phoenix`
 - `takethat`: `apollo`, `edgeworth`, `mia`, `phoenix`
 
-If a character has no voice for a shout, a generic one is used.
+For the others, there is a generic sound without words.
 
 </details>
+
+## Using your own music, sounds and shouts
+
+Put them in these folders, next to your script. There is no need to create the ones that you don't
+use:
+
+| Folder | What to put in it | How to use it |
+|---|---|---|
+| `music` | `my-song.mp3` | `{"kind": "music", "content": "my-song"}` |
+| `sounds` | `laugh.wav` | `{"kind": "sound", "content": "laugh"}` |
+| `exclamations` | `eureka.gif` or `eureka.png` | `{"kind": "exclamation", "content": "eureka"}` |
+
+- The sounds can be `.mp3`, `.wav`, `.ogg`, `.m4a` or `.flac`.
+- A shout lasts 1.3 seconds. Its GIF has to be 256×192, with a transparent background. A PNG can
+  have any size, and it shakes when it appears.
+- The voice of a shout goes next to it: `eureka.wav` is the one of everybody, and
+  `eureka-phoenix.wav` is only the one of `phoenix`. You can also add voices to the shouts of the
+  program, such as `objection-maya.wav`.
+- If the program already has something with the same name, yours is used.
+
+Only the scripts of that folder can use them.
 
 ## Adding a character
 
