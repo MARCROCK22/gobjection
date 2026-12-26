@@ -107,8 +107,8 @@ func TestStylesOfPages(t *testing.T) {
 			"several pages",
 			"The witness says that she saw the *defendant* leave through the back door of ==the building before== midnight.",
 			[]string{
-				"The witness says that she saw\nthe {i|defendant} leave through the",
-				"back door of {k|the} {k|building} {k|before}\nmidnight.",
+				"The witness says that she saw\nthe {i|defendant} leave through the\nback door of {k|the} {k|building} {k|before}",
+				"midnight.",
 			},
 		},
 		{

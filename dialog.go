@@ -89,10 +89,9 @@ func trimSpaces(text string) string {
 	return strings.Join(lines, "\n")
 }
 
-// cutPage splits text after the lines that fit in a page. To read better, the
-// page is cut shorter if it would end with the start of a sentence or leave a
-// single line for the next page. letters are the styles of its visible
-// characters, and there may be more.
+// cutPage splits text after the lines that fit in a page. To read better, if a
+// sentence ends in the last line, the next one starts on the next page. letters
+// are the styles of its visible characters, and there may be more.
 func cutPage(font *Font, text string, letters []Style, rtl bool) (page, rest string) {
 	var lines []string
 	var ends []int // where each line ends in text
@@ -112,12 +111,6 @@ func cutPage(font *Font, text string, letters []Style, rtl bool) (page, rest str
 
 	last := len(ends) - 1
 	end := lastSentenceEnd(text, ends[last-1], ends[last])
-	if _, afterNextLine := cutLine(font, rest, lettersLeft, rtl); end == 0 && afterNextLine == "" {
-		end = lastSentenceEnd(text, ends[last-2], ends[last-1])
-		if end == 0 {
-			end = ends[last-1]
-		}
-	}
 	if end == 0 {
 		return strings.Join(lines, "\n"), rest
 	}
@@ -125,13 +118,13 @@ func cutPage(font *Font, text string, letters []Style, rtl bool) (page, rest str
 	return page, strings.TrimLeft(text[end:], " \n"+string(wordBreak))
 }
 
-// lastSentenceEnd returns the last position between from and to where a
+// lastSentenceEnd returns the last position after from, and up to to, where a
 // sentence of text ends, or 0 if there is none.
 func lastSentenceEnd(text string, from, to int) int {
 	last := 0
 	for _, match := range sentenceEnd.FindAllStringSubmatchIndex(text, -1) {
 		end := max(match[3], match[5]) // only one of the groups matches
-		if from <= end && end <= to && !abbreviation.MatchString(text[:end]) {
+		if from < end && end <= to && !abbreviation.MatchString(text[:end]) {
 			last = end
 		}
 	}

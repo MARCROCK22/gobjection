@@ -25,15 +25,15 @@ func TestPaginate(t *testing.T) {
 			[]string{"I say\nNOOOOOOOOOOOOOOOOOO\nOOOOOO and go"},
 		},
 		{
-			"the last page does not have a single line",
+			"the three lines are used, even if a single one is left",
 			"The witness says that she saw the defendant leave through the back door of the building before midnight.",
 			[]string{
-				"The witness says that she saw\nthe defendant leave through the",
-				"back door of the building before\nmidnight.",
+				"The witness says that she saw\nthe defendant leave through the\nback door of the building before",
+				"midnight.",
 			},
 		},
 		{
-			"unless it is a whole sentence",
+			"a short sentence can have its own page",
 			"The witness says that she saw the defendant running out of the back door last night. I don't believe it!",
 			[]string{
 				"The witness says that she saw\nthe defendant running out of\nthe back door last night.",
@@ -49,11 +49,11 @@ func TestPaginate(t *testing.T) {
 			},
 		},
 		{
-			"not even when it is cut shorter",
+			"unless the sentence starts before the last line",
 			"The witness saw the defendant. Then he locked the back door of the building and walked home as if nothing had happened.",
 			[]string{
-				"The witness saw the defendant.",
-				"Then he locked the back door\nof the building and walked home\nas if nothing had happened.",
+				"The witness saw the defendant.\nThen he locked the back door\nof the building and walked home",
+				"as if nothing had happened.",
 			},
 		},
 		{
@@ -99,8 +99,8 @@ func TestPaginate(t *testing.T) {
 			"Korean and Greek are cut between words",
 			"증인은 피고인이 뒷문으로 나가는 것을 보았다고 말했습니다. Ο μάρτυρας είδε τον κατηγορούμενο.",
 			[]string{
-				"증인은 피고인이 뒷문으로 나가는\n것을 보았다고 말했습니다.",
-				"Ο μάρτυρας είδε τον\nκατηγορούμενο.",
+				"증인은 피고인이 뒷문으로 나가는\n것을 보았다고 말했습니다. Ο\nμάρτυρας είδε τον",
+				"κατηγορούμενο.",
 			},
 		},
 		{
@@ -136,6 +136,26 @@ func TestPaginate(t *testing.T) {
 				t.Errorf("got %q\nwant %q", got, test.want)
 			}
 		})
+	}
+}
+
+// Only the last page may have fewer lines than the ones that fit.
+func TestPagesAreFull(t *testing.T) {
+	texts := []string{
+		"The witness saw the defendant. Then he locked the door! And who walked home as if nothing had happened? I don't know, Mr. Wright. ",
+		"証人は言いました。「異議あり！」と弁護士は叫んだ。しかし裁判長は首を横に振って何も言わなかった。",
+		"هل رأى الشاهد المتهم وهو يخرج من الباب الخلفي؟ لا أصدق ذلك أبدا يا سيدي القاضي. ",
+	}
+	for _, text := range texts {
+		long := []rune(strings.Repeat(text, 3))
+		for length := 1; length <= len(long); length += 3 {
+			pages := paginate(textFont(), string(long[:length]))
+			for i, page := range pages[:len(pages)-1] {
+				if lines := strings.Count(page.Text, "\n") + 1; lines != linesPerPage {
+					t.Fatalf("page %d of %q has %d lines: %q", i+1, string(long[:length]), lines, page.Text)
+				}
+			}
+		}
 	}
 }
 
