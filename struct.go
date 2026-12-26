@@ -11,6 +11,10 @@ type VideoOptions struct {
 	// AutoPose chooses the poses that are not said from the sentiment of what
 	// the characters say. It needs a model that has to be downloaded.
 	AutoPose bool `json:"auto_pose"`
+
+	// CharactersFolder has the characters that only this script uses. It may
+	// not exist.
+	CharactersFolder string `json:"-"`
 }
 
 // Data is one entry of the script. Kind decides which other fields are used:

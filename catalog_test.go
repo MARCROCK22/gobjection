@@ -11,11 +11,16 @@ import (
 	"testing"
 )
 
+// ownCharacters are the ones that come with the program.
+var ownCharacters = sync.OnceValue(func() map[string]string {
+	return findCharacters(charactersFolder, customCharactersFolder)
+})
+
 func TestEveryGifCanBeUsed(t *testing.T) {
 	var gifs []string
-	for name, config := range characterConfigs() {
+	for _, config := range ownCharacters() {
 		used := make(map[string]bool)
-		character := loadCharacter(name)
+		character := loadCharacter(config)
 		for _, pose := range character.Poses {
 			used[pose.TalkGif] = true
 			used[pose.IdleGif] = true
@@ -69,7 +74,7 @@ func TestCustomCharacters(t *testing.T) {
 		t.Error("the characters of the games need the folder of the others")
 	}
 	create("gopher")
-	with := findCharacters(charactersFolder, filepath.ToSlash(folder))
+	with := findCharacters(charactersFolder, folder)
 	if len(with) != len(official)+1 || with["gopher"] == "" {
 		t.Errorf("got %d characters after adding one to %d", len(with), len(official))
 	}
@@ -80,13 +85,13 @@ func TestCustomCharacters(t *testing.T) {
 			t.Error("two characters have the same name")
 		}
 	}()
-	findCharacters(charactersFolder, filepath.ToSlash(folder))
+	findCharacters(charactersFolder, folder)
 }
 
 func TestEveryCharacterIsComplete(t *testing.T) {
 	places := findPlaces("aj")
-	for name := range characterConfigs() {
-		character := loadCharacter(name)
+	for name, config := range ownCharacters() {
+		character := loadCharacter(config)
 		if character.pose("") == nil || character.Name == "" {
 			t.Errorf("%s has no usual pose or no name", name)
 		}
@@ -101,7 +106,7 @@ func TestEveryCharacterIsComplete(t *testing.T) {
 	}
 	for gif := range loops {
 		name, _, _ := strings.Cut(gif, "-")
-		if _, ok := loadCharacter(name).Animations[gif]; !ok {
+		if _, ok := loadCharacter(ownCharacters()[name]).Animations[gif]; !ok {
 			t.Errorf("the loop %s does not exist", gif)
 		}
 	}
@@ -110,7 +115,7 @@ func TestEveryCharacterIsComplete(t *testing.T) {
 func TestEveryCueExists(t *testing.T) {
 	for animation, cues := range cues {
 		name, _, _ := strings.Cut(animation, "-")
-		durationMs := loadCharacter(name).animation(animation).durationMs()
+		durationMs := loadCharacter(ownCharacters()[name]).animation(animation).durationMs()
 		for _, cue := range cues {
 			findSound(cue.Sound) // panics if there is none
 			if cue.AtMs >= durationMs {

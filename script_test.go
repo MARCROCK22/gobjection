@@ -63,6 +63,46 @@ func TestExamples(t *testing.T) {
 	}
 }
 
+func TestCharactersOfTheScript(t *testing.T) {
+	path := writeScript(t, `{"data": [
+		{"kind": "dialog", "character_name": "gopher", "pose": "happy", "content": "Hi!"},
+		{"kind": "animation", "character_name": "gopher", "animation_name": "gopher-jump"},
+		{"kind": "dialog", "character_name": "phoenix", "content": "Who are you?"}
+	]}`)
+	folder := filepath.Join(filepath.Dir(path), "characters", "gopher")
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gif, err := os.ReadFile("assets/characters/phoenix/phoenix-normal-talk.gif")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, contents := range map[string][]byte{
+		"config.toml":           []byte("display_name = \"Gopher\"\nlocation = \"center\"\ngender = \"male\"\n[sprites]\nneutral = [\"happy\"]"),
+		"gopher-happy-talk.gif": gif,
+		"gopher-jump.gif":       gif,
+	} {
+		if err := os.WriteFile(filepath.Join(folder, name), contents, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	options, err := readScript(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	video := NewVideo(options)
+	if len(video.frames) == 0 {
+		t.Error("it shows nothing")
+	}
+	if got := video.character("gopher").Name; got != "Gopher" {
+		t.Errorf("the gopher is called %q", got)
+	}
+	if _, ok := NewVideo(VideoOptions{}).characters["gopher"]; ok {
+		t.Error("the gopher is in the videos of other scripts")
+	}
+}
+
 func TestReadScript(t *testing.T) {
 	absolute := filepath.Join(t.TempDir(), "photo.png")
 	path := writeScript(t, "\ufeff"+`{"data": [

@@ -43,7 +43,7 @@ func (v *Video) addExclamation(data Data) {
 	voice, ok := voices()[data.Content+"-"+data.CharacterName]
 	if !ok {
 		if data.CharacterName != "" {
-			choose("character", characterConfigs(), data.CharacterName)
+			choose("character", v.characters, data.CharacterName)
 		}
 		voice = voices()["objection-generic"]
 	}

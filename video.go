@@ -22,8 +22,9 @@ type Video struct {
 	frames []Frame
 	audios []AudioInput
 
-	places map[string]Place
-	camera Camera // where the last frame left it
+	characters map[string]string // the paths of their configs
+	places     map[string]Place
+	camera     Camera // where the last frame left it
 
 	sentimentOf func(text string) Sentiment // nil if it is not used for the poses
 
@@ -42,8 +43,9 @@ type Song struct {
 
 func NewVideo(options VideoOptions) *Video {
 	video := &Video{
-		places: findPlaces(cmp.Or(options.Bench, "aj")),
-		camera: NewCamera(),
+		characters: findCharacters(charactersFolder, customCharactersFolder, options.CharactersFolder),
+		places:     findPlaces(cmp.Or(options.Bench, "aj")),
+		camera:     NewCamera(),
 	}
 	if options.AutoPose {
 		video.sentimentOf = sentimentModel().sentimentOf
@@ -95,8 +97,12 @@ func (v *Video) add(data Data) {
 	}
 }
 
+func (v *Video) character(name string) *Character {
+	return loadCharacter(choose("character", v.characters, name))
+}
+
 func (v *Video) addAnimation(data Data) {
-	character := loadCharacter(data.CharacterName)
+	character := v.character(data.CharacterName)
 	sprites := character.animation(data.AnimationName)
 
 	v.endEvidence()
@@ -134,7 +140,7 @@ func (v *Video) play(shot Shot, name string, sprites *Sprites) {
 }
 
 func (v *Video) addDialog(data Data) {
-	character := loadCharacter(data.CharacterName)
+	character := v.character(data.CharacterName)
 	pose := character.pose(data.Pose)
 	if data.Pose == "" && v.sentimentOf != nil {
 		pose = character.poseFor(v.sentimentOf(data.Content), data.Content)

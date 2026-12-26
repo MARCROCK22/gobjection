@@ -8,8 +8,8 @@ import (
 )
 
 func TestEveryMoodHasPoses(t *testing.T) {
-	for name := range characterConfigs() {
-		character := loadCharacter(name)
+	for name, config := range ownCharacters() {
+		character := loadCharacter(config)
 		for sentiment, poses := range character.moods {
 			for _, pose := range poses {
 				if character.Poses[pose] == nil {
@@ -34,7 +34,7 @@ func TestAutoPose(t *testing.T) {
 	poseOf := func(data Data) string {
 		data.Kind = "dialog"
 		video.add(data)
-		for name, pose := range loadCharacter(data.CharacterName).Poses {
+		for name, pose := range video.character(data.CharacterName).Poses {
 			if video.camera.shot.Pose == pose {
 				return name
 			}
@@ -43,7 +43,7 @@ func TestAutoPose(t *testing.T) {
 		return ""
 	}
 
-	phoenix := loadCharacter("phoenix")
+	phoenix := video.character("phoenix")
 	for prefix, sentiment := range map[string]Sentiment{"good": Positive, "bad": Negative, "so": Neutral} {
 		seen := make(map[string]bool)
 		for i := range 40 {

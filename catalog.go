@@ -12,7 +12,7 @@ import (
 
 const (
 	charactersFolder       = "assets/characters"        // the ones of the games
-	customCharactersFolder = "assets/custom_characters" // any others; it may not exist
+	customCharactersFolder = "assets/custom_characters" // any others; it may not exist, like the one of the script
 )
 
 // Character is someone who can appear in a video.
@@ -48,10 +48,6 @@ func (p *Pose) idle() *Sprites {
 	return sprites
 }
 
-var characterConfigs = sync.OnceValue(func() map[string]string {
-	return findCharacters(charactersFolder, customCharactersFolder)
-})
-
 // findCharacters returns the paths of the configs of the characters that there
 // are in some folders. Each one has its own subfolder.
 func findCharacters(folders ...string) map[string]string {
@@ -74,7 +70,8 @@ func findCharacters(folders ...string) map[string]string {
 	return configs
 }
 
-var loadCharacter = memoize(func(name string) *Character {
+// loadCharacter loads a character from the path of its config.
+var loadCharacter = memoize(func(configPath string) *Character {
 	var config struct {
 		DisplayName string `toml:"display_name"`
 		Location    string `toml:"location"`
@@ -85,17 +82,17 @@ var loadCharacter = memoize(func(name string) *Character {
 			Negative []string `toml:"negative"`
 		} `toml:"sprites"`
 	}
-	configPath := choose("character", characterConfigs(), name)
 	if _, err := toml.DecodeFile(configPath, &config); err != nil {
 		log.Panicf("failed to read character from path %s: %v", configPath, err)
 	}
 
-	gifs := findFiles(path.Dir(configPath), ".gif")
+	folder := path.Dir(configPath)
+	gifs := findFiles(folder, ".gif")
 	character := &Character{
 		Name:        config.DisplayName,
 		Location:    config.Location,
 		Blip:        findSound("blip" + config.Gender),
-		Poses:       findPoses(name, gifs),
+		Poses:       findPoses(path.Base(folder), gifs),
 		Animations:  findAnimations(gifs),
 		defaultPose: "normal",
 		moods: map[Sentiment][]string{
@@ -105,6 +102,9 @@ var loadCharacter = memoize(func(name string) *Character {
 		},
 	}
 	if character.Poses[character.defaultPose] == nil {
+		if len(config.Sprites.Neutral) == 0 {
+			log.Panicf("%s has to say a neutral pose, because there is none called %q", configPath, character.defaultPose)
+		}
 		character.defaultPose = config.Sprites.Neutral[0]
 	}
 	return character

@@ -214,8 +214,8 @@ If a character has no voice for a shout, a generic one is used.
 
 ## Adding a character
 
-There is no need to touch the code. Create the folder `assets/custom_characters/<character>`, with
-a name that no other character has, and put in it 256×192 GIFs with a transparent background:
+There is no need to touch the code. Create the folder `characters/<character>` next to your script,
+with a name that no other character has, and put in it 256×192 GIFs with a transparent background:
 
 - `<character>-<pose>-talk.gif`, while they talk.
 - `<character>-<pose>-idle.gif`, when they finish talking.
@@ -233,6 +233,9 @@ neutral = ["normal"] # the first one is the usual one if there is no "normal" po
 positive = []        # only auto_pose uses these two
 negative = []
 ```
+
+Only the scripts of that folder can use it. If you want to use it in any script, put it in
+`assets/custom_characters` instead.
 
 ## Development
 
