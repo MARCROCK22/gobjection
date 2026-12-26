@@ -20,17 +20,26 @@ func TestEveryMoodHasPoses(t *testing.T) {
 	}
 }
 
+// guessForTests is used instead of the model. It is less sure of what starts with "maybe".
+func guessForTests(text string) Guess {
+	text, unsure := strings.CutPrefix(text, "maybe ")
+	guess := Guess{Sentiment: Neutral, Confidence: 0.9}
+	if unsure {
+		guess.Confidence = 0.4
+	}
+	switch {
+	case strings.HasPrefix(text, "good"):
+		guess.Sentiment = Positive
+	case strings.HasPrefix(text, "bad"):
+		guess.Sentiment = Negative
+	}
+	return guess
+}
+
 func TestAutoPose(t *testing.T) {
 	video := NewVideo(VideoOptions{})
-	video.sentimentOf = func(text string) Sentiment {
-		switch {
-		case strings.HasPrefix(text, "good"):
-			return Positive
-		case strings.HasPrefix(text, "bad"):
-			return Negative
-		}
-		return Neutral
-	}
+	video.autoPose = true
+	video.guessOf = guessForTests
 	poseOf := func(data Data) string {
 		data.Kind = "dialog"
 		video.add(data)
@@ -68,7 +77,7 @@ func TestAutoPose(t *testing.T) {
 	if pose := poseOf(Data{CharacterName: "godot", Content: "good"}); pose != "normal" {
 		t.Errorf("a character without happy poses is %s", pose)
 	}
-	video.sentimentOf = nil
+	video.autoPose = false
 	if pose := poseOf(Data{CharacterName: "phoenix", Content: "bad"}); pose != "normal" {
 		t.Errorf("without auto_pose, the pose is %s", pose)
 	}
@@ -98,11 +107,14 @@ func TestSentimentModel(t *testing.T) {
 		"Я тебя люблю":                    Positive,
 		strings.Repeat("te odio ", 1_000): Negative,
 	} {
-		if got := model.sentimentOf(text); got != want {
+		if got := model.guessOf(text).Sentiment; got != want {
 			t.Errorf("the sentiment of %.40q is %d, want %d", text, got, want)
 		}
 	}
-	model.sentimentOf("") // it must not fail
+	if got := model.guessOf("te odio, eres lo peor").Confidence; got < 0.8 || got > 1 {
+		t.Errorf("it is sure of a very negative text only with %.2f", got)
+	}
+	model.guessOf("") // it must not fail
 }
 
 func TestWrongNetwork(t *testing.T) {

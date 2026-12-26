@@ -1,0 +1,15 @@
+{
+  "auto_objection": true,
+  "auto_pose": true,
+  "data": [
+    {"kind": "music", "content": "pwr/trial"},
+    {"kind": "dialog", "character_name": "judge", "content": "The court is now in session. Who finished the coffee?"},
+    {"kind": "dialog", "character_name": "edgeworth", "content": "Mr. Butz was alone in the kitchen this morning."},
+    {"kind": "dialog", "character_name": "larry", "content": "I was there, but I only drink tea."},
+    {"kind": "dialog", "character_name": "edgeworth", "content": "That is a horrible lie. The mug with your name smells of coffee."},
+    {"kind": "dialog", "character_name": "larry", "content": "Fine, it was me... It was cold and it tasted awful."},
+    {"kind": "dialog", "character_name": "maya", "content": "I can make some more for everybody!"},
+    {"kind": "dialog", "character_name": "phoenix", "content": "No, please. Your coffee is the worst I have ever had."},
+    {"kind": "dialog", "character_name": "judge", "content": "Then the court will have tea."}
+  ]
+}

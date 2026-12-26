@@ -12,6 +12,10 @@ type VideoOptions struct {
 	// the characters say. It needs a model that has to be downloaded.
 	AutoPose bool `json:"auto_pose"`
 
+	// AutoObjection adds shouts of "objection" before some of the dialogs that
+	// say something negative, which also change the music. It needs the model too.
+	AutoObjection bool `json:"auto_objection"`
+
 	// Folder is the one of the script. It may have the folders "characters",
 	// "music", "sounds" and "exclamations", with what only this script uses.
 	Folder string `json:"-"`

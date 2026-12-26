@@ -89,6 +89,7 @@ The folder `examples` has a script for each thing that a video can have:
 | [`basic`](examples/basic.json) | Only dialogs: no poses, animations, music or sound effects |
 | [`poses`](examples/poses.json) | Poses chosen by hand |
 | [`auto_pose`](examples/auto_pose.json) | The same dialogs, with the poses [chosen by the model](#automatic-poses) |
+| [`auto_objection`](examples/auto_objection.json) | Shouts and a change of music that are [not in the script](#automatic-objections) |
 | [`text_effects`](examples/text_effects.json) | [Bold, italics, quotes, colors and text that moves](#text-effects) |
 | [`animations`](examples/animations.json) | Animations with sounds, flashes and shakes |
 | [`exclamations`](examples/exclamations.json) | Shouts, also in Spanish, with the voices of the characters and with the generic one |
@@ -173,6 +174,18 @@ your computer without a connection. It is optional and has to be downloaded once
 
 It is saved in `models/sentiment`, next to `assets`; delete that folder to remove it. It is not good at sarcasm, so
 set the `pose` yourself where it matters.
+
+### Automatic objections
+
+With `"auto_objection": true` next to `data`, "Objection!" is shouted before some dialogs, with the
+voice of who says them. It needs the same model as the [automatic poses](#automatic-poses), and both
+can be used at once.
+
+- It happens when somebody answers something negative to somebody else. The judge never does it.
+- There are at least two dialogs before the first one and between two of them. The shouts of the
+  script count too.
+- If the calm music of a game is playing (`trial` or `cross-moderato`), it stops, and the `objection`
+  of the same game starts after the shout. Any other music goes on.
 
 ### If something is wrong
 

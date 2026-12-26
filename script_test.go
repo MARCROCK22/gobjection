@@ -57,7 +57,7 @@ func TestExamples(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if options.AutoPose && !exists(networkPath) {
+			if (options.AutoPose || options.AutoObjection) && !exists(networkPath) {
 				t.Skip("the model is not downloaded")
 			}
 			if len(NewVideo(options).frames) == 0 {

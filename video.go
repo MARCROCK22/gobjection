@@ -35,7 +35,13 @@ type Video struct {
 	places map[string]Place
 	camera Camera // where the last frame left it
 
-	sentimentOf func(text string) Sentiment // nil if it is not used for the poses
+	// What is decided from the sentiment of the texts. guessOf is nil if nothing is.
+	autoPose      bool
+	autoObjection bool
+	guessOf       func(text string) Guess
+
+	speaker           Speaker // of the last dialog
+	dialogsSinceShout int     // or since the start
 
 	// What started at some point of the timeline and has not ended yet. It is
 	// not in the frames nor in the audios until it does.
@@ -46,18 +52,21 @@ type Video struct {
 
 // Song is music that plays in the background from startMs on.
 type Song struct {
+	name    string // such as "pwr/trial"
 	path    string
 	startMs int
 }
 
 func NewVideo(options VideoOptions) *Video {
 	video := &Video{
-		places: findPlaces(cmp.Or(options.Bench, "aj")),
-		camera: NewCamera(),
+		places:        findPlaces(cmp.Or(options.Bench, "aj")),
+		camera:        NewCamera(),
+		autoPose:      options.AutoPose,
+		autoObjection: options.AutoObjection,
 	}
 	video.findFiles(options.Folder)
-	if options.AutoPose {
-		video.sentimentOf = sentimentModel().sentimentOf
+	if options.AutoPose || options.AutoObjection {
+		video.guessOf = memoize(sentimentModel().guessOf)
 	}
 	for i, data := range options.Data {
 		video.addEntry(i+1, data)
@@ -170,8 +179,8 @@ func (v *Video) play(shot Shot, name string, sprites *Sprites) {
 func (v *Video) addDialog(data Data) {
 	character := v.character(data.CharacterName)
 	pose := character.pose(data.Pose)
-	if data.Pose == "" && v.sentimentOf != nil {
-		pose = character.poseFor(v.sentimentOf(withoutMarks(data.Content)), data.Content)
+	if data.Pose == "" && v.autoPose {
+		pose = character.poseFor(v.guessOf(withoutMarks(data.Content)).Sentiment, data.Content)
 	}
 	shot := Shot{
 		Location: cmp.Or(data.Location, character.Location),
@@ -182,6 +191,12 @@ func (v *Video) addDialog(data Data) {
 	if len(pages) == 0 {
 		return
 	}
+
+	if v.objects(data, character) {
+		v.addObjection(data.CharacterName)
+	}
+	v.speaker = speakerOf(data)
+	v.dialogsSinceShout++
 
 	if v.camera.shot.Location != shot.Location || v.evidence.path != data.Evidence {
 		v.endEvidence()
@@ -264,7 +279,7 @@ func (v *Video) addAudio(path string, offsetMs int) {
 
 func (v *Video) startSong(name string) {
 	if name != "" {
-		v.song = Song{path: choose("song", v.songs(), name), startMs: v.durationMs()}
+		v.song = Song{name: name, path: choose("song", v.songs(), name), startMs: v.durationMs()}
 	}
 }
 

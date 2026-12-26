@@ -53,6 +53,7 @@ func (v *Video) addExclamation(data Data) {
 		voice = cmp.Or(v.voices()[data.Content], v.voices()["objection-generic"])
 	}
 
+	v.dialogsSinceShout = -1 // the next one is what is shouted
 	v.endEvidence()
 	startMs := v.durationMs()
 	v.addAudio(voice, startMs)

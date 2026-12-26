@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"log"
+	"math"
 	"os"
 	"path/filepath"
 	"sync"
@@ -21,6 +22,12 @@ const (
 	sentimentCount = iota
 )
 
+// Guess is what the model says of a text. Its confidence goes from 0 to 1.
+type Guess struct {
+	Sentiment  Sentiment
+	Confidence float64
+}
+
 // SentimentModel guesses the sentiment of texts in many languages. It is
 // "twitter-xlm-roberta-base-sentiment", the same one that objection_engine uses.
 type SentimentModel struct {
@@ -32,7 +39,7 @@ type SentimentModel struct {
 var sentimentModel = sync.OnceValue(func() *SentimentModel {
 	model, err := loadSentimentModel()
 	if errors.Is(err, fs.ErrNotExist) {
-		log.Panicf("auto_pose needs a model. Download it by running this program with -download-model (%v)", err)
+		log.Panicf("auto_pose and auto_objection need a model. Download it by running this program with -download-model (%v)", err)
 	}
 	if err != nil {
 		log.Panicf("failed to load the model of the sentiments: %v", err)
@@ -69,18 +76,19 @@ func loadSentimentModel() (*SentimentModel, error) {
 	return &SentimentModel{tokenizer: tokenizer, network: network}, nil
 }
 
-func (m *SentimentModel) sentimentOf(text string) Sentiment {
+func (m *SentimentModel) guessOf(text string) Guess {
 	scores, err := m.scores(text)
 	if err != nil {
 		log.Panicf("failed to guess the sentiment of %q: %v", text, err)
 	}
-	best := Negative
+	best, total := Negative, 0.0
 	for sentiment, score := range scores {
 		if score > scores[best] {
 			best = Sentiment(sentiment)
 		}
+		total += math.Exp(float64(score))
 	}
-	return best
+	return Guess{Sentiment: best, Confidence: math.Exp(float64(scores[best])) / total}
 }
 
 // scores returns how much a text matches each sentiment.
