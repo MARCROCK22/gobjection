@@ -1,9 +1,12 @@
 package main
 
 import (
+	"bufio"
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"io"
+	"math"
 	"os"
 	"os/exec"
 	"runtime"
@@ -30,6 +33,15 @@ type AudioInput struct {
 	Volume   float32 // 1 leaves the sound as it is
 }
 
+// span returns which samples of the track an audio takes, given its sound.
+func (a AudioInput) span(sound []float32) (start, length int) {
+	start = samplesIn(time.Duration(a.OffsetMs) * time.Millisecond)
+	if a.Duration > 0 {
+		return start, samplesIn(a.Duration)
+	}
+	return start, len(sound)
+}
+
 // mixAudios adds up all the sounds in a single track of interleaved samples.
 func mixAudios(audios []AudioInput) ([]float32, error) {
 	sounds, err := decodeSounds(audios)
@@ -37,18 +49,16 @@ func mixAudios(audios []AudioInput) ([]float32, error) {
 		return nil, err
 	}
 
-	var track []float32
+	// The track is too big to have copies of it while it grows.
+	total := 0
+	for _, audio := range audios {
+		start, length := audio.span(sounds[audio.Path])
+		total = max(total, start+length)
+	}
+	track := make([]float32, total)
 	for _, audio := range audios {
 		sound := sounds[audio.Path]
-		length := len(sound)
-		if audio.Duration > 0 {
-			length = samplesIn(audio.Duration)
-		}
-
-		start := samplesIn(time.Duration(audio.OffsetMs) * time.Millisecond)
-		if missing := start + length - len(track); missing > 0 {
-			track = append(track, make([]float32, missing)...)
-		}
+		start, length := audio.span(sound)
 		for i := range length {
 			volume := audio.Volume
 			if audio.Duration > 0 {
@@ -106,17 +116,59 @@ func decodeSound(path string) ([]float32, error) {
 		"pipe:1",
 	)
 	ffmpeg.Stderr = os.Stderr
-	pcm, err := ffmpeg.Output()
+	output, err := ffmpeg.StdoutPipe()
+	if err == nil {
+		err = ffmpeg.Start()
+	}
 	if err != nil {
 		return nil, fmt.Errorf("decode sound %s: %w", path, err)
 	}
 
-	sound := make([]float32, len(pcm)/4)
-	if _, err := binary.Decode(pcm, binary.LittleEndian, sound); err != nil {
+	sound, readErr := readSamples(output)
+	if err := errors.Join(readErr, ffmpeg.Wait()); err != nil {
 		return nil, fmt.Errorf("decode sound %s: %w", path, err)
 	}
 	if len(sound) == 0 {
 		return nil, fmt.Errorf("decode sound %s: it is empty", path)
 	}
 	return sound, nil
+}
+
+const (
+	sampleSize  = 4 // bytes
+	samplesOnce = 16 << 10
+)
+
+// readSamples reads all the samples of r without having all its bytes in memory
+// as well.
+func readSamples(r io.Reader) ([]float32, error) {
+	reader := bufio.NewReaderSize(r, samplesOnce*sampleSize)
+	var samples []float32
+	var sample [sampleSize]byte
+	for {
+		_, err := io.ReadFull(reader, sample[:])
+		if err == io.EOF {
+			return samples, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		samples = append(samples, math.Float32frombits(binary.LittleEndian.Uint32(sample[:])))
+	}
+}
+
+// writeSamples writes what readSamples reads, a few at a time for the same
+// reason.
+func writeSamples(w io.Writer, samples []float32) error {
+	buffer := make([]byte, 0, samplesOnce*sampleSize)
+	for some := range slices.Chunk(samples, samplesOnce) {
+		buffer = buffer[:0]
+		for _, sample := range some {
+			buffer = binary.LittleEndian.AppendUint32(buffer, math.Float32bits(sample))
+		}
+		if _, err := w.Write(buffer); err != nil {
+			return err
+		}
+	}
+	return nil
 }

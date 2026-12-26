@@ -8,12 +8,16 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"time"
 )
 
 func main() {
 	log.SetFlags(0) // without the date
+	// The sounds leave a lot of garbage at once. Collecting it twice as often
+	// takes less memory, and is not slower.
+	debug.SetGCPercent(50)
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "Usage: gobjection script.json [output.mp4]")
 		fmt.Fprintln(os.Stderr, "The output is output.mp4 by default. README.md explains how to write a script.")

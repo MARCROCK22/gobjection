@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"os"
@@ -85,7 +84,7 @@ func (v *Video) writeAudioTrack() (path string, err error) {
 	if err != nil {
 		return "", err
 	}
-	err = errors.Join(binary.Write(file, binary.LittleEndian, track), file.Close())
+	err = errors.Join(writeSamples(file, track), file.Close())
 	if err != nil {
 		os.Remove(file.Name())
 		return "", err
