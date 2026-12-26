@@ -69,23 +69,28 @@ var loadNametag = memoize(func(name string) Layer {
 	center := loadImage("assets/textbox/nametag_center.png")
 	right := loadImage("assets/textbox/nametag_right.png")
 
-	// Some scripts are too tall, so they go down and may leave the box.
+	// Some scripts are too tall, so the box grows upwards: its middle row is repeated.
 	ink := text.Bounds()
-	baseline := max(nametagBaseline, 1-ink.Min.Y)
+	extra := max(0, 1-ink.Min.Y-nametagBaseline)
+	baseline := nametagBaseline + extra
+	height := nametagHeight + extra
 	width := nametagPadding + ink.Dx() + nametagPadding
-	tag := image.NewRGBA(image.Rect(0, 0, width, max(nametagHeight, baseline+ink.Max.Y)))
-	for x := range width {
-		draw.Draw(tag, image.Rect(x, 0, x+1, nametagHeight), center, image.Point{}, draw.Src)
+	tag := image.NewRGBA(image.Rect(0, 0, width, max(height, baseline+ink.Max.Y)))
+	for y := range height {
+		row := image.Pt(0, min(y, max(y-extra, nametagHeight/2)))
+		for x := range width {
+			draw.Draw(tag, image.Rect(x, y, x+1, y+1), center, row, draw.Src)
+		}
+		draw.Draw(tag, image.Rect(0, y, left.Bounds().Dx(), y+1), left, row, draw.Src)
+		draw.Draw(tag, image.Rect(width-right.Bounds().Dx(), y, width, y+1), right, row, draw.Src)
 	}
-	draw.Draw(tag, left.Bounds(), left, image.Point{}, draw.Src)
-	draw.Draw(tag, right.Bounds().Add(image.Pt(width-right.Bounds().Dx(), 0)), right, image.Point{}, draw.Src)
 	draw.Draw(tag, ink.Add(image.Pt(nametagPadding-ink.Min.X, baseline)), text, ink.Min, draw.Over)
 
 	x := 1
 	if isRTL(name) {
 		x = sceneWidth - 1 - width
 	}
-	return Layer{Image: tag, X: x, Y: nametagY}
+	return Layer{Image: tag, X: x, Y: nametagY - extra}
 })
 
 // drawName returns the image of a name, which is cut if it is too long.

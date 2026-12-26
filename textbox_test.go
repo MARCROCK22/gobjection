@@ -57,4 +57,13 @@ func TestNametag(t *testing.T) {
 	if end := arabic.X + arabic.Image.Bounds().Dx(); end != sceneWidth-1 {
 		t.Errorf("an Arabic name ends at %d, want on the right", end)
 	}
+	for _, name := range []string{"सीता", "ผู้ใหญ่", "ស្រីពេជ្រ", "မြင့်"} {
+		tag := loadNametag(name)
+		if tag.Y >= nametagY {
+			t.Errorf("the box of %s doesn't grow upwards", name)
+		}
+		if last := tag.Y + tag.Image.Bounds().Dy(); last < nametagY+nametagHeight {
+			t.Errorf("the box of %s ends at %d, so it doesn't touch the textbox", name, last)
+		}
+	}
 }
