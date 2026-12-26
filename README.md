@@ -82,7 +82,7 @@ The folder `examples` has a script for each thing that a video can have:
 | [`poses`](examples/poses.json) | Poses chosen by hand |
 | [`auto_pose`](examples/auto_pose.json) | The same dialogs, with the poses [chosen by the model](#automatic-poses) |
 | [`animations`](examples/animations.json) | Animations with sounds, flashes and shakes |
-| [`exclamations`](examples/exclamations.json) | Shouts with the voices of the characters and with the generic one |
+| [`exclamations`](examples/exclamations.json) | Shouts, also in Spanish, with the voices of the characters and with the generic one |
 | [`music`](examples/music.json) | Starting, changing and stopping the music |
 | [`sounds`](examples/sounds.json) | Sound effects, one by one and at once |
 | [`evidence`](examples/evidence.json) | Images next to whoever is talking |
@@ -218,6 +218,7 @@ like the others.
 <summary><b>Shouts</b></summary>
 
 - In English: `objection`, `holdit`, `takethat`, `ridiculous`
+- In Spanish: `protesto`, `unmomento`, `tomaya`
 
 These are the characters with their own voice:
 

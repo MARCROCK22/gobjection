@@ -8,6 +8,11 @@
     {"kind": "dialog", "character_name": "maya", "pose": "surprised", "content": "Sis? You are not even here!"},
     {"kind": "exclamation", "content": "objection"},
     {"kind": "dialog", "character_name": "gumshoe", "pose": "pumped", "content": "Without a character, the voice is a generic one, pal!"},
+    {"kind": "exclamation", "content": "protesto", "character_name": "larry"},
+    {"kind": "dialog", "character_name": "larry", "pose": "thumbsup", "content": "¡También se puede gritar en español!"},
+    {"kind": "exclamation", "content": "unmomento"},
+    {"kind": "exclamation", "content": "tomaya"},
+    {"kind": "dialog", "character_name": "larry", "content": "¿Ves?"},
     {"kind": "exclamation", "content": "ridiculous"},
     {"kind": "dialog", "character_name": "judge", "pose": "warning", "content": "That is enough shouting for today."}
   ]
