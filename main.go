@@ -20,6 +20,7 @@ func main() {
 		flag.PrintDefaults()
 	}
 	download := flag.Bool("download-model", false, "download the model that auto_pose needs (about 380 MB)")
+	show := flag.String("show", "", "list and draw the poses and the animations of a `character`, given its name or its folder")
 	flag.Parse()
 	if *download {
 		folder, err := enterProgramFolder()
@@ -32,7 +33,14 @@ func main() {
 		log.Printf("The model is ready in %s", filepath.Join(folder, modelFolder))
 		return
 	}
-	if flag.NArg() < 1 || flag.NArg() > 2 {
+	if *show != "" && flag.NArg() == 0 {
+		defer exitIfExplained()
+		if err := showCharacter(*show); err != nil {
+			log.Fatalf("Error: %v", err)
+		}
+		return
+	}
+	if *show != "" || flag.NArg() < 1 || flag.NArg() > 2 {
 		flag.Usage()
 		os.Exit(2)
 	}

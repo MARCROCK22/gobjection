@@ -36,6 +36,14 @@ go build
 The output is `output.mp4` by default. The program can be run from any folder, but it has to stay
 next to the `assets` folder.
 
+To see the poses and the animations of a character:
+
+```sh
+./gobjection -show phoenix
+```
+
+It lists them and creates `phoenix-poses.png`, with a picture of each one and its name.
+
 ## Your first script
 
 This is the script of the video above. Save it as `script.json` next to the program:
@@ -114,9 +122,8 @@ which other fields it uses:
 More about some of the fields:
 
 - **`name`** is the name shown above the text, if you don't want the one of the character.
-- **`pose`** depends on the character. Without it, they use their usual one. To see what a pose
-  looks like, open its GIF: `sweating` of `phoenix` is
-  `assets/characters/phoenix/phoenix-sweating-talk.gif`.
+- **`pose`** and **`animation_name`** depend on the character: [see which ones they have](#usage).
+  Without a `pose`, they use their usual one.
 - **`evidence`** is the path of an image, relative to the folder of the script. It is shrunk to fit
   in 64×64 pixels (the whole scene is 256×192), so crop it to what matters and make sure that any
   text is short and large.
@@ -151,7 +158,7 @@ set the `pose` yourself where it matters.
 ### If something is wrong
 
 The program usually tells you which line of the JSON or which entry has the error. If a name does
-not exist, it lists the ones that do. It is the fastest way to see the poses of a character:
+not exist, it lists the ones that do:
 
 ```
 unknown pose of Phoenix: "sad". It can be: coffee, confident, document, handsondesk, normal, pointing, sheepish, sweating, thinking, zoom
@@ -170,9 +177,8 @@ it happened in the entry 2 of the script, a "dialog"
 `phoenix`, `polly`, `redd`, `regina`, `ron`, `sahwit`, `sal`, `terry`, `tigre`, `victor`,
 `viola`, `wellington`, `will`, `yanni`
 
-The animations of each one are the GIFs of `assets/characters/<character>` that neither contain
-`-talk` nor end in `-idle`, such as `phoenix-deskslam`. They last as long as the GIF, usually
-between half a second and two seconds.
+Use `-show` to [see their poses and their animations](#usage). An animation usually lasts between
+half a second and two seconds.
 
 </details>
 
@@ -272,6 +278,8 @@ neutral = ["normal"] # the first one is the usual one if there is no "normal" po
 positive = []        # only auto_pose uses these two
 negative = []
 ```
+
+To check how it looks, give its folder to `-show`: `./gobjection -show characters/<character>`.
 
 Only the scripts of that folder can use it. If you want to use it in any script, put it in
 `assets/custom_characters` instead.
