@@ -57,7 +57,7 @@ var mirroredArrow = sync.OnceValue(func() *Sprites {
 })
 
 var nametagLettering = sync.OnceValue(func() *Lettering {
-	return loadLettering("assets/textbox/font/ace-name/ace-name.ttf", LetteringOptions{
+	return loadLettering("assets/textbox/font/galmuri/Galmuri7-Subset.ttf", LetteringOptions{
 		Size: 8, OtherSize: 16, Sharp: true,
 	})
 })

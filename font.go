@@ -30,7 +30,7 @@ const (
 var textFont = sync.OnceValue(func() *Font {
 	return &Font{
 		main:   loadTypeface("assets/textbox/font/igiari-cyrillic/igiari-cyrillic.ttf", 30),
-		world:  loadTypeface("assets/textbox/font/igiari/Galmuri11.ttf", worldSize),
+		world:  loadTypeface("assets/textbox/font/galmuri/Galmuri11.ttf", worldSize),
 		shaped: loadShapedTypeface("assets/textbox/font/unifont/unifont.otf"),
 
 		shapedMasks: make(map[shapedfont.GID]*image.Alpha),
