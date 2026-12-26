@@ -1,0 +1,57 @@
+name: test
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            install-ffmpeg: sudo apt-get update && sudo apt-get install -y ffmpeg
+          - os: windows-latest
+            install-ffmpeg: choco install ffmpeg -y --no-progress
+          - os: macos-latest
+            install-ffmpeg: brew install ffmpeg
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Check the format
+        if: runner.os == 'Linux' # Git changes the line endings on Windows
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - run: go vet ./...
+
+      # Without the model, the tests that need it are skipped.
+      - uses: actions/cache@v6
+        with:
+          path: models
+          key: model-${{ runner.os }}-${{ hashFiles('download.go') }}
+      - name: Download what is missing of the model
+        run: go run . -download-model
+      - run: go test ./...
+
+      # The tests do not use FFmpeg.
+      - name: Install FFmpeg
+        run: ${{ matrix.install-ffmpeg }}
+      - name: Render an example
+        run: go run . examples/trial.json trial.mp4
