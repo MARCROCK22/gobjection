@@ -9,6 +9,7 @@
     {"kind": "dialog", "character_name": "phoenix", "name": "한국어", "content": "재판장님, 이의 있습니다!"},
     {"kind": "dialog", "character_name": "phoenix", "name": "العربية", "content": "لدي اعتراض يا سيادة القاضي!"},
     {"kind": "dialog", "character_name": "phoenix", "name": "עברית", "content": "יש לי התנגדות, כבודו!"},
+    {"kind": "dialog", "character_name": "phoenix", "name": "हिन्दी", "content": "जज साहब, मुझे आपत्ति है!"},
     {"kind": "dialog", "character_name": "phoenix", "name": "ไทย", "content": "ผมขอคัดค้านครับท่าน!"}
   ]
 }

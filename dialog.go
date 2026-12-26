@@ -20,9 +20,10 @@ var (
 	blankLines = regexp.MustCompile(`\n\s*\n`)
 
 	// sentenceEnd captures the punctuation at the end of a sentence that has
-	// another one after it. Japanese has no space in between, and a quote
+	// another one after it. It includes the one of Arabic, Hindi, Burmese,
+	// Amharic and Khmer. Japanese has no space in between, and a quote
 	// followed by "と" is not over yet.
-	sentenceEnd = regexp.MustCompile(`([.!?…؟۔]["'”“’»)]*)[ \n][^\p{Ll}]|([。！？]+[」』）]*)[^。！？」』）と]`)
+	sentenceEnd = regexp.MustCompile(`([.!?…؟۔।။።។]["'”“’»)]*)[ \n][^\p{Ll}]|([。！？]+[」』）]*)[^。！？」』）と]`)
 
 	// abbreviation matches texts whose final period does not end a sentence,
 	// such as "Mr." or "J.".

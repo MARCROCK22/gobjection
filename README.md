@@ -98,7 +98,7 @@ The folder `examples` has a script for each thing that a video can have:
 | [`testimony`](examples/testimony.json) | The sign that blinks in the corner |
 | [`verdicts`](examples/verdicts.json) | White and black verdicts |
 | [`camera`](examples/camera.json) | Places, camera movements and the other benches |
-| [`languages`](examples/languages.json) | Ten languages, with the name of the speaker changed |
+| [`languages`](examples/languages.json) | Eleven languages, with the name of the speaker changed |
 | [`custom_characters`](examples/custom_characters.json) | Characters that are not from the games |
 | [`own_files`](examples/own_files) | A script with [its own music, sounds and shouts](#using-your-own-music-sounds-and-shouts) |
 | [`trial`](examples/trial.json) | A whole trial with almost everything above |
@@ -137,8 +137,8 @@ More about some of the fields:
 Next to `data` you can set `"bench": "pr"` to use the benches of *Phoenix Wright* instead of the
 ones of *Apollo Justice* (`"aj"`).
 
-The text is split into lines and pages automatically. Besides the Latin alphabet, it supports
-Greek, Cyrillic, Chinese, Japanese, Korean, Arabic, Hebrew and Thai. Emojis are not drawn.
+The text is split into lines and pages automatically. It can be in any language: Latin, Cyrillic,
+Chinese, Japanese, Korean, Arabic, Hebrew, Hindi, Thai... Emojis are not drawn.
 
 ### Text effects
 

@@ -4,7 +4,6 @@ import (
 	"slices"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
 	"github.com/go-text/typesetting/bidi"
 	"github.com/go-text/typesetting/di"
@@ -20,15 +19,15 @@ type Glyph struct {
 	Index  int             // position in the line of the character it belongs to
 	Offset fixed.Point26_6 // from the start of the line
 	Char   rune            // what to draw, unless it is Shaped: then it is only one of its characters
-	Shaped bool            // whether the shaped typeface draws it
+	Shaped *shapedTypeface // what draws it, or nil if it is not shaped
 	ID     shapedfont.GID  // what to draw if it is Shaped
 }
 
 // textRun is a part of a line, text[start:end], that is laid out at once.
 type textRun struct {
 	start, end int
-	level      bidi.Level // odd if it is read from right to left
-	shaped     bool
+	level      bidi.Level      // odd if it is read from right to left
+	shaped     *shapedTypeface // nil if it is not shaped
 }
 
 func (r textRun) isRTL() bool {
@@ -40,7 +39,7 @@ func (r textRun) isRTL() bool {
 func (f *Font) layout(line string, rtl bool) (glyphs []Glyph, width fixed.Int26_6) {
 	text := []rune(line)
 	for _, run := range f.visualRuns(text, rtl) {
-		if run.shaped {
+		if run.shaped != nil {
 			glyphs, width = f.layoutShaped(glyphs, width, text, run)
 		} else {
 			glyphs, width = f.layoutSimple(glyphs, width, text, run)
@@ -56,7 +55,7 @@ func (f *Font) layoutStyled(line string, styles Styles, rtl bool) (glyphs []Glyp
 	var grown fixed.Int26_6
 	for i, glyph := range glyphs {
 		glyphs[i].Offset.X += grown
-		if styles.of(glyph.Index)&Bold != 0 && !glyph.Shaped {
+		if styles.of(glyph.Index)&Bold != 0 && glyph.Shaped == nil {
 			grown += fixed.I(boldness(glyph.Char))
 		}
 	}
@@ -97,8 +96,8 @@ func (f *Font) layoutShaped(glyphs []Glyph, x fixed.Int26_6, text []rune, run te
 		RunStart:  run.start,
 		RunEnd:    run.end,
 		Direction: direction,
-		Face:      f.shaped,
-		Size:      fixed.I(shapedSize),
+		Face:      run.shaped.Face,
+		Size:      fixed.I(run.shaped.size),
 		Script:    scriptOf(text[run.start:run.end]),
 	})
 	for _, glyph := range output.Glyphs {
@@ -106,7 +105,7 @@ func (f *Font) layoutShaped(glyphs []Glyph, x fixed.Int26_6, text []rune, run te
 			Index:  glyph.TextIndex(),
 			Offset: fixed.Point26_6{X: x + glyph.XOffset, Y: -glyph.YOffset},
 			Char:   text[glyph.TextIndex()],
-			Shaped: true,
+			Shaped: run.shaped,
 			ID:     glyph.GlyphID,
 		})
 		x += glyph.Advance
@@ -130,6 +129,7 @@ func (f *Font) visualRuns(text []rune, rtl bool) []textRun {
 		nested = nestedNumbers(text)
 	}
 
+	shapedFor := f.shapedForEach(text)
 	var runs []textRun
 	for i := range bidiRuns.NumRuns() {
 		bidiRun := bidiRuns.Run(i)
@@ -141,7 +141,7 @@ func (f *Font) visualRuns(text []rune, rtl bool) []textRun {
 					level = 2
 				}
 			}
-			shaped := f.isShaped(text[j])
+			shaped := shapedFor[j]
 			if j == bidiRun.Start || level != runs[len(runs)-1].level || shaped != runs[len(runs)-1].shaped {
 				runs = append(runs, textRun{start: j, level: level, shaped: shaped})
 			}
@@ -239,7 +239,8 @@ func isRTL(paragraph string) bool {
 			continue
 		}
 		direction := -1
-		if char, _ := utf8.DecodeRuneInString(word[letter:]); unicode.In(char, unicode.Hebrew, unicode.Arabic) {
+		properties, _ := unicodebidi.LookupString(word[letter:])
+		if class := properties.Class(); class == unicodebidi.R || class == unicodebidi.AL {
 			direction = 1
 		}
 		if first == 0 {

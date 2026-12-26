@@ -108,12 +108,12 @@ func (l *Lettering) mask(text string) *image.Alpha {
 // the scripts that do not need to be shaped.
 var otherFont = sync.OnceValue(func() *Font {
 	font := textFont()
-	return &Font{main: font.world, world: font.world, shaped: font.shaped, shapedMasks: font.shapedMasks}
+	return &Font{main: font.world, world: font.world, unifont: font.unifont}
 })
 
 // mask returns the shape of a line of text drawn at another size.
 func (f *Font) mask(line string, size float64) *image.Alpha {
-	const em = shapedSize
+	const em = worldSize
 	glyphs, width := f.layout(line, isRTL(line))
 	full := image.NewAlpha(image.Rect(-em, -2*em, (width.Ceil()/em+2)*em, em))
 	for _, glyph := range glyphs {
